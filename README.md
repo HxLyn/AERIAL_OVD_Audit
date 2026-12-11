@@ -36,8 +36,6 @@
 
 Open-vocabulary detectors are increasingly used as the perception front end of aerial systems, including UAV vision-and-language navigation, where an instruction may name any landmark, vehicle, or piece of infrastructure. Their accuracy is usually reported as one aggregate COCO average precision (AP) at a nominal input side, which hides the photometric and geometric conditions behind the number: the resize-and-pad transform, the pre-training corpus overlap, and the truncation applied before scoring. This repository accompanies a study that (i) formalizes the resize-and-pad transform through effective object size, content coverage and fill value, and links it to the ground sampling distance; (ii) measures how these conditions, together with the evaluation cap, move AP on four public benchmarks; and (iii) turns the conditions into a six-field reporting card, so that a reported AP becomes an auditable and scoped comparison without retraining. The code here reproduces the measurement and reporting layer; it does not train a detector.
 
-> The manuscript is under review. No preprint is hosted in this repository.
-
 ## Highlights
 
 - **Dump-based evaluation, no GPU required.** Every reported AP can be recomputed from a prediction dump with `pycocotools`, so the protocol effects are reproducible without the training pipeline.
