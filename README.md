@@ -34,14 +34,15 @@
 
 ## Abstract
 
-Open-vocabulary detectors are increasingly used as the perception front end of aerial systems, including UAV vision-and-language navigation, where an instruction may name any landmark, vehicle, or piece of infrastructure. Their accuracy is usually reported as one aggregate COCO average precision (AP) at a nominal input side, which hides the photometric and geometric conditions behind the number: the resize-and-pad transform, the pre-training corpus overlap, and the truncation applied before scoring. This repository accompanies a study that (i) formalizes the resize-and-pad transform through effective object size, content coverage and fill value, and links it to the ground sampling distance; (ii) measures how these conditions, together with the evaluation cap, move AP on four public benchmarks; and (iii) turns the conditions into a six-field reporting card, so that a reported AP becomes an auditable and scoped comparison without retraining. The code here reproduces the measurement and reporting layer; it does not train a detector.
+Aerial open-vocabulary detection (OVD) is the perception front end of language-guided UAV flight, emergency response and wide-area inspection, and it must hold across altitudes that change object scale continuously; yet its accuracy is reported as one aggregate COCO average precision (AP) at a nominal input side, which hides the resampling geometry, pre-training overlap and truncation behind the number. We introduce a six-field reporting card for initialization, training band and pre-training overlap, effective object size, coverage and fill, input geometry, the evaluation caps and the number of runs; we formalize the resize-and-pad transform, link it to ground sampling distance, and probe them with size-matched and fixed-geometry controls, a scale sweep, an overlap audit and injection. At 800 pixels on our prepared splits, median equivalent object side is 41.0 px on DIOR and 17.8 on DOTAv2; coverage and canvas cost 0.61–4.54 AP at fixed object size and 11.1–23.8 when scale varies, constant fill at most 0.99, and the training band shifts rankings by 4.64 points at 1280 px. Nominal zero-shot AP is 69.25 on DIOR, 50.43 on DOTAv2, 34.39 on FAIR1M and 1.42/2.62 on VisDrone val/test; raising COCO maxDets from 100 to 300 within the 300-prediction dump gains 1.40 AP and ground-truth injection 11.21, and the effects hold for Grounding DINO/LAE-DINO checkpoints, the band effect also for a YOLO-World pair. We provide the card and a registry linking each reported AP to its archived prediction or marking it missing, so that a reported AP becomes auditable across scales, platforms and prediction budgets.
 
 ## Highlights
 
-- **Dump-based evaluation, no GPU required.** Every reported AP can be recomputed from a prediction dump with `pycocotools`, so the protocol effects are reproducible without the training pipeline.
-- **Protocol variables are measured, not assumed.** Effective object size, coverage and fill, pre-training overlap, and the evaluation cap are each isolated by a controlled comparison.
-- **A reporting card, not another leaderboard.** Six fields are enough to make a score comparable across scales, platforms and prediction budgets.
-- **Built for aerial OVD.** The benchmarks span satellite and high-altitude orthorectified imagery (DIOR, DOTAv2, FAIR1M) and low-altitude oblique drone imagery (VisDrone).
+- At 800 px, effective object size differs 2.3-fold between DIOR and DOTAv2.
+- Coverage costs 0.61-4.54 AP at fixed size, 11.1-23.8 as scale varies.
+- Zero-shot AP spans 34.4-69.3 on satellite sets and 1.4-2.6 on drone data.
+- Raising COCO maxDets from 100 to 300 gains 1.40 AP without retraining.
+- A six-field card makes aerial OVD evaluation conditions auditable.
 
 ## Benchmarks
 
