@@ -24,8 +24,7 @@
   <a href="#evaluation">Evaluation</a> |
   <a href="#six-field-card">Six-Field Card</a> |
   <a href="#reproduction">Reproduction</a> |
-  <a href="#todo">TODO</a> |
-  <a href="#citation">Citation</a>
+  <a href="#todo">TODO</a>
 </p>
 
 ## News
@@ -168,22 +167,6 @@ Selected numbers from the study:
 - [ ] Add conversion scripts for the DIOR, DOTAv2, FAIR1M and VisDrone COCO splits
 - [ ] Add prompt-template variants for open-vocabulary queries
 - [ ] Add a small demo dump so the quick start runs without downloading the full dumps
-
-## Citation
-
-If you use this evaluation protocol, the six-field card, or the code, please cite the manuscript (under review):
-
-```bibtex
-@article{he2026aerialovd,
-  title   = {Same Input Size, Different Object Scale: How Evaluation Protocol Shapes Aerial Open-Vocabulary Detection},
-  author  = {He, Xin and Li, Hongcheng and Yang, Jie and Lu, Hu},
-  journal = {ISPRS Journal of Photogrammetry and Remote Sensing},
-  year    = {2026},
-  note    = {under review}
-}
-```
-
-Machine-readable metadata is in [`CITATION.cff`](CITATION.cff). No preprint is hosted in this repository; please cite the journal version once it is available.
 
 ## License
 
