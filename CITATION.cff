@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this code or the six-field card, please cite the manuscript."
+title: "AERIAL_OVD_Audit: evaluation protocol code for aerial open-vocabulary detection"
+version: 0.1.0
+date-released: 2026-12-11
+repository-code: "https://github.com/HxLyn/AERIAL_OVD_Audit"
+license: MIT
+authors:
+  - family-names: He
+    given-names: Xin
+  - family-names: Li
+    given-names: Hongcheng
+  - family-names: Yang
+    given-names: Jie
+  - family-names: Lu
+    given-names: Hu
+preferred-citation:
+  type: article
+  title: "Same Input Size, Different Object Scale: How Evaluation Protocol Shapes Aerial Open-Vocabulary Detection"
+  authors:
+    - family-names: He
+      given-names: Xin
+    - family-names: Li
+      given-names: Hongcheng
+    - family-names: Yang
+      given-names: Jie
+    - family-names: Lu
+      given-names: Hu
+  year: 2026
+  journal: "ISPRS Journal of Photogrammetry and Remote Sensing"

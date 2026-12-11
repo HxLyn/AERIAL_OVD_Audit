@@ -1,0 +1,9 @@
+{
+  "supaf": {
+    "novel": ["harbor", "bridge", "windmill", "stadium", "chimney"],
+    "base": ["airplane", "airport", "groundtrackfield", "baseballfield",
+             "overpass", "basketballcourt", "ship", "storagetank",
+             "tenniscourt", "expressway service area", "trainstation",
+             "expressway toll station", "vehicle", "golffield", "dam"]
+  }
+}

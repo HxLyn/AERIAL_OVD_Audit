@@ -1,0 +1,15 @@
+# Exact software versions (project environment, 2026-12-06)
+
+python 3.10.22
+torch 2.1.2+cu118 (CUDA 11.8)
+mmcv 2.1.0
+mmengine 0.10.7
+mmdet 3.3.0
+pycocotools (installed)
+
+GPU hardware: four RTX 3090 GPUs for training; one GPU for dump evaluation.
+Evaluation is deterministic given a checkpoint and a dump; the reported grid
+evaluations are single evaluations, as stated in the manuscript.
+
+Build of the manuscript LaTeX: Tectonic, offline, with the cached bundle used
+for the submission build. The figure scripts require matplotlib and numpy only.
