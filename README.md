@@ -1,5 +1,5 @@
 <div align="center">
-<h1 align="center">AERIAL_OVD_Audit: The Six-Field Protocol for Aerial Open-Vocabulary Detection</h1>
+<h1 align="center">AERIAL_OVD_Audit: Protocol-Conditioned Evaluation of Aerial Open-Vocabulary Detection</h1>
 
 <h4 align="center"><em>Xin He, &nbsp; Hu Lu✉, &nbsp; Hongcheng Li, &nbsp; Jie Yang</em></h4>
 
