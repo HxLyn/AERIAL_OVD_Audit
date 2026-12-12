@@ -1,5 +1,5 @@
 <div align="center">
-<h1 align="center">AERIAL_OVD_Audit: Auditing the Evaluation Protocol of Aerial Open-Vocabulary Detection</h1>
+<h1 align="center">AERIAL_OVD_Audit: The Six-Field Protocol for Aerial Open-Vocabulary Detection</h1>
 
 <h4 align="center"><em>Xin He, &nbsp; Hu Lu✉, &nbsp; Hongcheng Li, &nbsp; Jie Yang</em></h4>
 
@@ -34,15 +34,15 @@
 
 ## Abstract
 
-Aerial open-vocabulary detection (OVD) is the perception front end of language-guided UAV flight, emergency response and wide-area inspection, and it must hold across altitudes that change object scale continuously; yet its accuracy is reported as one aggregate COCO average precision (AP) at a nominal input side, which hides the resampling geometry, pre-training overlap and truncation behind the number. We introduce a six-field reporting card for initialization, training band and pre-training overlap, effective object size, coverage and fill, input geometry, the evaluation caps and the number of runs; we formalize the resize-and-pad transform, link it to ground sampling distance, and probe them with size-matched and fixed-geometry controls, a scale sweep, an overlap audit and injection. At 800 pixels on our prepared splits, median equivalent object side is 41.0 px on DIOR and 17.8 on DOTAv2; coverage and canvas cost 0.61–4.54 AP at fixed object size and 11.1–23.8 when scale varies, constant fill at most 0.99, and the training band shifts rankings by 4.64 points at 1280 px. Nominal zero-shot AP is 69.25 on DIOR, 50.43 on DOTAv2, 34.39 on FAIR1M and 1.42/2.62 on VisDrone val/test; raising COCO maxDets from 100 to 300 within the 300-prediction dump gains 1.40 AP and ground-truth injection 11.21, and the effects hold for Grounding DINO/LAE-DINO checkpoints, the band effect also for a YOLO-World pair. We provide the card and a registry linking each reported AP to its archived prediction or marking it missing, so that a reported AP becomes auditable across scales, platforms and prediction budgets.
+Aerial open-vocabulary detection (OVD) is the perception front end of language-guided UAV flight, emergency response and wide-area inspection, and it must hold across altitudes that change object scale continuously. Its accuracy is still reported as one aggregate COCO average precision (AP) at a nominal input side, which conflates detector capability with the evaluation protocol: the resize-and-pad transform, the pre-training corpus and the prediction cap are left unstated. We propose the six-field protocol, a measurement method that conditions an AP on the conditions that produced it. The method combines a measurement model that maps resize-and-pad to effective object size, content coverage and fill and links them to the ground sampling distance; five controlled comparisons that isolate these conditions together with pre-training overlap and the evaluation cap; and a six-field reporting card that records them with the score. Across four benchmarks and four detector families, protocol choices move AP by more than algorithm-level changes: at 800 pixels the median equivalent object side is 41.0 px on DIOR and 17.8 px on DOTAv2, coverage and canvas cost 0.61–4.54 AP at fixed object size and 11.1–23.8 when scale co-varies, the training band reorders detectors by 4.64 AP at 1280 px, and the evaluation cap contributes 1.40 AP. The method leaves the detector unchanged and turns a reported AP into a scoped, auditable comparison; all effects are measured under the stated controls.
 
 ## Highlights
 
+- A six-field protocol conditions an AP on the conditions behind it.
 - At 800 px, effective object size differs 2.3-fold between DIOR and DOTAv2.
 - Coverage costs 0.61-4.54 AP at fixed size, 11.1-23.8 as scale varies.
-- Zero-shot AP spans 34.4-69.3 on satellite sets and 1.4-2.6 on drone data.
-- Raising COCO maxDets from 100 to 300 gains 1.40 AP without retraining.
-- A six-field card makes aerial OVD evaluation conditions auditable.
+- Training band reorders detectors by 4.64 AP; the cap contributes 1.40 AP.
+- The protocol turns a reported AP into a scoped, auditable comparison.
 
 ## Benchmarks
 
