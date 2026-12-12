@@ -1,7 +1,7 @@
 <div align="center">
 <h1 align="center">AERIAL_OVD_Audit: Auditing the Evaluation Protocol of Aerial Open-Vocabulary Detection</h1>
 
-<h4 align="center"><em>Xin He, &nbsp; Hongcheng Li, &nbsp; Jie Yang, &nbsp; Hu Lu✉</em></h4>
+<h4 align="center"><em>Xin He, &nbsp; Hu Lu✉, &nbsp; Hongcheng Li, &nbsp; Jie Yang</em></h4>
 
 <p align="center">
     <em>Air Force Engineering University, Xi'an, China</em>
@@ -145,9 +145,10 @@ Selected numbers from the study:
 | Item | Value |
 |---|---:|
 | Median equivalent object side, DIOR / DOTAv2 at 800 px | 41.0 / 17.8 px |
-| Coverage and canvas, fixed `e` / as-run | 0.61–4.54 / 14.8–23.8 AP |
+| Coverage and canvas, fixed `e` / as-run | 0.61–4.54 / 11.1–23.8 AP |
 | Constant fill, black − gray | at most 0.99 AP |
-| Training band, 1280 px, two-seed mean | 4.64 AP |
+| Training band, 1280 px, two-seed mean (Grounding DINO) | 4.64 AP |
+| Training band, 1280 px, YOLO-World v8s (non-DETR control) | 12.1 AP |
 | DOTAv2 maxDets 100→300 within the 300-prediction dump | +1.40 AP |
 | FAIR1M LAE-1M zero-shot | 34.39 AP |
 | VisDrone validation / test | 1.42 / 2.62 AP |
