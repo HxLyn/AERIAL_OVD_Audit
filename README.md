@@ -1,6 +1,6 @@
 # AERIAL_OVD_Audit
 
-Code and numerical evidence for **When does switching aerial open-vocabulary detectors help?**
+Code and numerical evidence for **Inventory-Based Selection of Open-Vocabulary Aerial Detectors**
 
 The study asks whether choosing an aerial detector for a short category inventory on development images improves accuracy on held-out images. It examines input size, scoring limits, category composition, candidate pools, query length and image presentation.
 
