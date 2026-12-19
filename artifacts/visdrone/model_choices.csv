@@ -1,0 +1,15 @@
+scale,pool,k,default,model,chosen,test_winner,correct,precision,recall,contribution,loss_count
+400,3,5,YOLOv8s-Worldv2,L-ft,0,59,0,,0.0,0.0,0
+400,3,5,YOLOv8s-Worldv2,ZS,0,128,0,,0.0,0.0,0
+400,3,5,YOLOv8s-Worldv2,YOLOv8s-Worldv2,252,65,65,0.25793650793650796,1.0,0.0,0
+400,4,5,YOLOv8s-Worldv2,L-ft,0,0,0,,,0.0,0
+400,4,5,YOLOv8s-Worldv2,ZS,0,35,0,,0.0,0.0,0
+400,4,5,YOLOv8s-Worldv2,YOLOv8s-Worldv2,248,21,21,0.0846774193548387,1.0,0.0,0
+400,4,5,YOLOv8s-Worldv2,ITC-OVAD,4,196,4,1.0,0.02040816326530612,0.010148477031660217,0
+800,3,5,YOLOv8s-Worldv2,L-ft,0,3,0,,0.0,0.0,0
+800,3,5,YOLOv8s-Worldv2,ZS,0,17,0,,0.0,0.0,0
+800,3,5,YOLOv8s-Worldv2,YOLOv8s-Worldv2,252,232,232,0.9206349206349206,1.0,0.0,0
+800,4,5,YOLOv8s-Worldv2,L-ft,0,0,0,,,0.0,0
+800,4,5,YOLOv8s-Worldv2,ZS,0,0,0,,,0.0,0
+800,4,5,YOLOv8s-Worldv2,YOLOv8s-Worldv2,252,164,164,0.6507936507936508,1.0,0.0,0
+800,4,5,YOLOv8s-Worldv2,ITC-OVAD,0,88,0,,0.0,0.0,0

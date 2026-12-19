@@ -1,0 +1,6 @@
+/opt/conda/envs/lae_torch2/bin/python
+torch 2.1.2+cu118
+ultralytics 8.4.226
+numpy 1.26.4
+pycocotools 2.0.8
+mmengine 0.10.7

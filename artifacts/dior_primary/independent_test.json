@@ -1,0 +1,35 @@
+{
+  "final_sha256": "6787f1ffd1e0816562e859e62bfad253fbc15e3a432717b267bf35322ccef48f",
+  "verified_files": 30,
+  "verified_draws": 4000,
+  "sampled_class_ap_checks": 900,
+  "worst_abs_error": 6.110667527536862e-13,
+  "primary": {
+    "gain": -0.39727804958729657,
+    "ci95": [
+      -0.49179805280994826,
+      -0.2907244611490937
+    ],
+    "switched_mean": -1.7704509574019678,
+    "positive": 560,
+    "negative": 2919,
+    "tie": 0,
+    "unchanged": 12025,
+    "gain_over_one": 176,
+    "loss_over_one": 2291
+  },
+  "screened_sensitivity": {
+    "gain": -0.39571214977988506,
+    "ci95": [
+      -0.48500346388304977,
+      -0.29008915071299324
+    ],
+    "switched_mean": -1.7634725985016781,
+    "positive": 566,
+    "negative": 2913,
+    "tie": 0,
+    "unchanged": 12025,
+    "gain_over_one": 180,
+    "loss_over_one": 2287
+  }
+}

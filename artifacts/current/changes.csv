@@ -1,0 +1,5 @@
+scale,pool,k,default,inventory,selected,oracle,dev,B,O,R
+400,4,5,YOLOv8s-Worldv2,pedestrian|van|tricycle|awning-tricycle|motor,ITC-OVAD,ITC-OVAD,0.0065903056037306396,0.4587683230080962,0.4587683230080962,0.0
+400,4,5,YOLOv8s-Worldv2,people|bicycle|van|tricycle|motor,ITC-OVAD,ITC-OVAD,0.0017470697561039472,0.7412444512892844,0.7412444512892844,0.0
+400,4,5,YOLOv8s-Worldv2,people|van|tricycle|awning-tricycle|motor,ITC-OVAD,ITC-OVAD,0.11389534296297676,0.7025509260413834,0.7025509260413834,0.0
+400,4,5,YOLOv8s-Worldv2,bicycle|van|tricycle|awning-tricycle|motor,ITC-OVAD,ITC-OVAD,0.03996961694934631,0.654852511639611,0.654852511639611,0.0

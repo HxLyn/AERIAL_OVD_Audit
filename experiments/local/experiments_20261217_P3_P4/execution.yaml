@@ -1,0 +1,13 @@
+contract_version: "1.0"
+execution_status: EXECUTED_LOCAL
+sample_unit: original validation parent image, not tile or training seed
+input_files: [results/digests.json, results/gt.npz, results/p3, results/p4, results/area, ../review/R9_TWO_SEEDS_20261217/evidence/new/design.json, ../review/R9_TWO_SEEDS_20261217/evidence/new/strata.csv, ../R9_preview_20261215_seed1/evidence/draw_hashes.json]
+analysis_source: [PLAN.md, analyze.py, verify.py, integrity.py, rematch.py, bootstrap.py, weighted.cpp, draw.py]
+software_version: local Python 3.14.7 NumPy 2.5.4 Matplotlib 3.11.2; remote Python 3.10.22 NumPy 1.26.4 pycocotools 2.0.8 GCC 9.5
+execution_log: [analysis.log, verify.log, results/rematch.log, results/logs, results/p3.log, results/p4.log]
+environment_notes: [Local aggregation and independent verification; remote CPU matching and resampling with GPU hidden]
+random_seed: 20261213
+output_files: [REPORT.md, contrasts.csv, area_AP.csv, class_J.csv, support.csv, leave_one_out.csv, groups.csv, composition.csv, class_size.csv, spearman.csv, gsd_density.pdf, object_size.pdf]
+assumptions_checked: [parent draw alignment, missing-class counts, complete contrast coverage, reference dimensions, AP replay, input hashes]
+deviations_from_plan: [Descriptive clipped-box and composition diagnostics added; no changes to endpoints or support cutoffs]
+executed_on: 2026-12-17

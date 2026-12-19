@@ -1,0 +1,40 @@
+schema_version: "1.0"
+contract_version: "2.0"
+run_id: R5-20261213-lft560_1024
+experiment_plan_id: JPRS-R5-jobs
+plan_version: R4-supplementary-checklist
+experiment_mode: COMPUTATIONAL_AI
+run_status: SUCCEEDED
+execution_claim: true
+started_at: "2026-12-13T14:14:00+08:00"
+ended_at: "2026-12-13T14:17:40.975661+08:00"
+responsible_role: authorized SSH execution on project host
+inputs:
+  input_locators: [../evidence/r5_registry.csv, ../evidence/inputs.sha]
+  source_or_protocol_locators: [../REPORT_R5.md, ../evidence/score.py]
+  configuration_locators: [../evidence/cfg/lft560_1024_test.py]
+execution:
+  actual_command_or_procedure_locator: ../evidence/logs/lft560_1024.log
+  environment_or_instrument_locator: ../evidence/logs/lft560_1024.log
+  software_or_instrument_versions: [torch-1.10.0+cu113, pycocotools-2.0.8]
+  seeds: [20261213]
+  nondeterminism_notes: [deterministic GPU kernels not assumed]
+hardware_evidence:
+  discovery_source: READ_ONLY_SCAN
+  evidence_locator: ../scan.txt
+  read_only_command: nvidia-smi --query-gpu=index,name,memory.used,memory.total,utilization.gpu --format=csv
+  command_output_locators: [../scan.txt]
+  confirmation_status: PENDING
+  confirmation_locator: null
+evidence:
+  log_locators: [../evidence/logs/lft560_1024.log, ../evidence/logs/p1g1, ../evidence/logs/watch]
+  output_locators: ["../evidence/stats/lft560_1024.json", "../evidence/bootstrap/lft560_1024.npz"]
+  checkpoint_locators: [/opt/aerial-audit/LAE-DINO-clean/weights/lae_dino_swint_fintune_dior-e612b298.pth]
+  checksums_or_stable_ids: [69c2d0cad1e0c46eb551ce8f1e6d762c4a8a506ef8ae956b7abf925a1924506d, 30378b7115c49af0da796abce01391327dd1232513fb0d5884075c6c1e3bc8c5, 17838422efbd4d5bfadc26c6ef1b2836d41c60954c6987e0ff8d12357888a7a0, cf080d49e8859a967a92717dd583c735d7ec48a05480c555f426c295431338cc]
+  warnings: [see original runtime log]
+  primary_observation_available: true
+simulation:
+  usage: NONE
+  result_claim_allowed: false
+termination_reason: exit zero and checked scoring
+integrity_ledger_entry_ids: ["canvas"]

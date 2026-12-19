@@ -1,0 +1,10 @@
+file,array_or_column,description
+data/table3_ap_arrays.npz,dev_{model}{side},Development per-category AP. Shape is 2001 x 20; row 0 is the point estimate and rows 1-2000 are paired bootstrap draws.
+data/table3_ap_arrays.npz,test_{model}{side},Test per-category AP. Shape is 2001 x 20; row 0 is the point estimate and rows 1-2000 are paired image-bootstrap draws.
+data/expanded_pool_ap_arrays.npz,dev{side},Expanded-pool development per-category AP. Shape is 1 x 20 x 5; model axis is lft,zs,yolo,itc,ota.
+data/expanded_pool_ap_arrays.npz,test{side},Expanded-pool test per-category AP. Shape is 2001 x 20 x 5; row 0 is the point estimate, later rows are paired image-bootstrap draws, and model axis is lft,zs,yolo,itc,ota.
+results/inventory_decisions.csv,inventory_category_ids_1based,Five DIOR category IDs in the fixed category order in README.md.
+results/inventory_decisions.csv,development_advantage_ap,Selected model's development inventory AP minus the fixed default model's development inventory AP.
+results/inventory_decisions.csv,test_gain_ap,Selected model's test inventory AP minus the fixed default model's test inventory AP.
+results/geometry_by_class.csv,padded_ap,crop_ap,enlarged_ap,Per-class test AP for the padded 400-pixel content, native 400-pixel crop, and enlarged-content comparison.
+results/density_summary.csv,original_rule_gain,Exploratory test gain after target-count subgrouping or development-proportion reweighting; point estimates only.

@@ -1,10 +1,11 @@
-# Metadata
+# Release metadata
 
-- `DUMP_REGISTRY.csv`: one row per reported AP. Columns: dump id, checkpoint,
-  dataset, split, short side, content fraction d, fill, maxDets, prediction cap,
-  file, status, checkpoint SHA-256, prompt mode, split file.
-- `environment.txt`: exact Python/PyTorch/mmengine/pycocotools versions used for
-  the reported evaluations.
+- `MODELS.json` records official model sources and experiment input hashes.
+- `SOURCE_INVENTORY.csv` records collected files and original/public SHA256.
+- `EXPERIMENT_COVERAGE.json` maps experiment source and evidence.
+- `FILE_INVENTORY.csv` records public files and sizes.
+- `SHA256SUMS` validates public release bytes.
+- `VALIDATION.json` records performed checks.
+- The dump registry and earlier metadata describe the legacy toolkit.
 
-The registry is the authoritative map from a number in the manuscript to its
-dump. `status` is one of `verified`, `partial`, or `archived control`.
+Historical plans refer to original bytes. Redaction/path normalization changes public text and its hash. Newly generated integrity records describe released bytes. File inventory and checksum manifests omit themselves where needed to avoid circular definitions.

@@ -1,0 +1,149 @@
+{
+  "checked_on": "2026-12-19",
+  "checks": [
+    {
+      "resource": "lae",
+      "url": "https://raw.githubusercontent.com/jaychempan/LAE-DINO/main/README.md",
+      "status": 200,
+      "lookup": "responded"
+    },
+    {
+      "resource": "itc",
+      "url": "https://raw.githubusercontent.com/GT-Wei/ITC-OVAD/main/README.md",
+      "status": null,
+      "lookup": "not_verified_in_this_lookup"
+    },
+    {
+      "resource": "ota",
+      "url": "https://raw.githubusercontent.com/GT-Wei/OTA-Det/main/README.md",
+      "status": 200,
+      "lookup": "responded"
+    },
+    {
+      "resource": "world",
+      "url": "https://raw.githubusercontent.com/AILab-CVC/YOLO-World/master/README.md",
+      "status": 200,
+      "lookup": "responded"
+    },
+    {
+      "resource": "yoloe",
+      "url": "https://raw.githubusercontent.com/THU-MIG/yoloe/main/README.md",
+      "status": null,
+      "lookup": "not_verified_in_this_lookup"
+    },
+    {
+      "resource": "openrsd",
+      "url": "https://raw.githubusercontent.com/floatingstarZ/OpenRSD/main/README.md",
+      "status": 200,
+      "lookup": "responded"
+    },
+    {
+      "resource": "clip",
+      "url": "https://raw.githubusercontent.com/openai/CLIP/main/clip/clip.py",
+      "status": 200,
+      "lookup": "responded"
+    },
+    {
+      "resource": "itc_readme",
+      "url": "https://raw.githubusercontent.com/GT-Wei/ITC-OVAD/main/README.md",
+      "status": null,
+      "lookup": "not_verified_in_this_lookup"
+    },
+    {
+      "resource": "yoloe_readme",
+      "url": "https://raw.githubusercontent.com/THU-MIG/yoloe/main/README.md",
+      "status": null,
+      "lookup": "not_verified_in_this_lookup"
+    },
+    {
+      "resource": "ota_license",
+      "url": "https://raw.githubusercontent.com/GT-Wei/OTA-Det/main/LICENSE",
+      "status": 200,
+      "lookup": "responded"
+    },
+    {
+      "resource": "dinov3_license",
+      "url": "https://raw.githubusercontent.com/facebookresearch/dinov3/main/LICENSE.md",
+      "status": 200,
+      "lookup": "responded"
+    },
+    {
+      "resource": "openclip_license",
+      "url": "https://raw.githubusercontent.com/mlfoundations/open_clip/main/LICENSE",
+      "status": null,
+      "lookup": "not_verified_in_this_lookup"
+    },
+    {
+      "resource": "dota",
+      "url": "https://captain-whu.github.io/DOTA/dataset.html",
+      "status": 200,
+      "lookup": "responded"
+    },
+    {
+      "resource": "visdrone",
+      "url": "https://github.com/VisDrone/VisDrone-Dataset",
+      "status": null,
+      "lookup": "not_verified_in_this_lookup"
+    },
+    {
+      "resource": "dior",
+      "url": "http://www.escience.cn/people/JunweiHan/DIOR.html",
+      "status": null,
+      "lookup": "not_verified_in_this_lookup"
+    },
+    {
+      "resource": "grounding",
+      "url": "https://raw.githubusercontent.com/open-mmlab/mmdetection/main/configs/grounding_dino/README.md",
+      "status": 200,
+      "lookup": "responded"
+    },
+    {
+      "resource": "openclip",
+      "url": "https://api.github.com/repos/mlfoundations/open_clip/contents/LICENSE",
+      "status": 200,
+      "lookup": "responded"
+    },
+    {
+      "resource": "itc",
+      "url": "https://api.github.com/repos/GT-Wei/ITC-OVAD/readme",
+      "status": 200,
+      "lookup": "responded"
+    },
+    {
+      "resource": "yoloe",
+      "url": "https://api.github.com/repos/THU-MIG/yoloe/readme",
+      "status": 200,
+      "lookup": "responded"
+    },
+    {
+      "resource": "dinov3_notice",
+      "url": "https://raw.githubusercontent.com/facebookresearch/dinov3/main/NOTICE",
+      "status": null,
+      "lookup": "not_verified_in_this_lookup"
+    },
+    {
+      "resource": "siglip",
+      "url": "https://huggingface.co/timm/ViT-B-16-SigLIP2-512/raw/main/README.md",
+      "status": null,
+      "lookup": "not_verified_in_this_lookup"
+    },
+    {
+      "resource": "dior_rsvg",
+      "url": "https://api.github.com/repos/ZhanYang-nwpu/RSVG-pytorch",
+      "status": 200,
+      "lookup": "responded"
+    },
+    {
+      "resource": "visdrone",
+      "url": "https://api.github.com/repos/VisDrone/VisDrone-Dataset",
+      "status": 200,
+      "lookup": "responded"
+    },
+    {
+      "resource": "worldassets",
+      "url": "https://api.github.com/repos/ultralytics/assets/releases/tags/v8.3.0",
+      "status": 200,
+      "lookup": "responded"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "at": "2026-12-18T11:16:38.658434+08:00",
+  "task_id": "R13-EXPERIMENTS",
+  "objective": "Exploratory heterogeneous candidate extension on existing DIOR splits.",
+  "official_weights": "Ultralytics official v8.3.0 asset release. YOLOE-v8s-seg with MobileCLIP-BLT.",
+  "models_tie_order": [
+    "lft",
+    "zs",
+    "yolo",
+    "itc",
+    "yoloe"
+  ],
+  "sides": [
+    400,
+    800
+  ],
+  "canvas": 800,
+  "prompts": "Original fixed20 DIOR names from dev/input.json. No synonyms or prompt tuning.",
+  "detection": "Bounding boxes from official segmentation checkpoint. Masks ignored. Original YOLO-World postprocessing options.",
+  "code": {
+    "candidate.py": "a93985de7dda38253e2503eff71f7cc090ba343b3f3c11ab60607e12e71683d9",
+    "controller.py": "e6fe14577e616c6c04f361130961f5ae34c0790655e69dc1c7625ff7a26c21d1"
+  },
+  "assets": {
+    "yoloe-v8s-seg.pt": "ac2b90ed23011495a3e86d89caeb3432a15129cac8d849ba121293c8fc1e0536",
+    "mobileclip_blt.ts": "a67804d1b0f07b8b9a20c1761ec0847f34660f5fa338ec70e8f3fce68ed95e54"
+  },
+  "helpers": {
+    "/opt/aerial-audit/LAE-DINO-clean/_r13_20261218_v3/geometry.py": "e3d3ca59fb7691da1b4fb044ebe71b68d1198c03e58fff80483b43d7e6c17b1a",
+    "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/ap.so": "d7886ae9aa0e004e8b1c79a9e23e8e8a4534490a3e0fae575bc19d39294ae3ac",
+    "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/test/draws.npy": "8099cbfc198497c8c4ff6dc495cf07be3f412a6e200b471ea1da94ec2bfd6dc9"
+  },
+  "selection": "Full800 dev all-class default, target-scale dev inventory winner. Freeze before candidate test inference.",
+  "reporting": "All candidates retained irrespective of development AP. Report original4 and expanded5 pools.",
+  "bootstrap": "Original paired2000 image-group draws. Choices fixed.",
+  "scope": "Observed DIOR split diagnostic. No geographic validation or confirmatory candidate claim.",
+  "gpu": 3,
+  "resource_policy": "Wait until geometry ITC test lowres800 exits and GPU3 has19GB free. Other GPUs remain with original queue.",
+  "stop": "Record failures and preserve evidence. No environment installations, training, external publication or license assignment."
+}

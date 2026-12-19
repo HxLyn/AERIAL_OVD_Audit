@@ -1,0 +1,13 @@
+{
+  "changed_choices": 235,
+  "default": "lft",
+  "gain": -0.36014967489044347,
+  "ci_low": -0.4498378095805124,
+  "ci_high": -0.25971872339565455,
+  "switches": 3246,
+  "harmful": 2707,
+  "helpful": 539,
+  "opportunity": 0.03234003959806456,
+  "regret": 0.392489714488508,
+  "scope": "XML annotations on development images only. Test AP and default fixed."
+}

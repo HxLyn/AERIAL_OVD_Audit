@@ -1,0 +1,2590 @@
+diff --git a/mmdetection_lae/configs/_base_/datasets/lae_1m_detection.py b/mmdetection_lae/configs/_base_/datasets/lae_1m_detection.py
+index fff7966..cc591b3 100644
+--- a/mmdetection_lae/configs/_base_/datasets/lae_1m_detection.py
++++ b/mmdetection_lae/configs/_base_/datasets/lae_1m_detection.py
+@@ -38,11 +38,12 @@ train_pipeline = [
+                     keep_ratio=True)
+             ]
+         ]),
++    dict(type='RandomTextPrompt'),
+     dict(
+         type='PackDetInputs',
+         meta_keys=('img_id', 'img_path', 'ori_shape', 'img_shape',
+                    'scale_factor', 'flip', 'flip_direction', 'text',
+-                   'custom_entities'))
++                   'custom_entities', 'caption_prompt'))
+ ]
+ 
+ test_pipeline = [
+diff --git a/mmdetection_lae/mmdet/datasets/transforms/__init__.py b/mmdetection_lae/mmdet/datasets/transforms/__init__.py
+index d0f3a19..3da82b5 100644
+--- a/mmdetection_lae/mmdet/datasets/transforms/__init__.py
++++ b/mmdetection_lae/mmdet/datasets/transforms/__init__.py
+@@ -14,6 +14,8 @@ from .loading import (FilterAnnotations, InferencerLoader, LoadAnnotations,
+                       LoadMultiChannelImageFromFiles, LoadPanopticAnnotations,
+                       LoadProposals, LoadTrackAnnotations)
+ from .text_transformers import LoadTextAnnotations, RandomSamplingNegPos, RandomLoadText
++from .resolvability_crop import ResolvabilityCrop
++from .text_prompt import RandomTextPrompt
+ from .transformers_glip import GTBoxSubOne_GLIP, RandomFlip_GLIP
+ from .transforms import (Albu, CachedMixUp, CachedMosaic, CopyPaste, CutOut,
+                          Expand, FixScaleResize, FixShapeResize,
+@@ -41,5 +43,7 @@ __all__ = [
+     'LoadTrackAnnotations', 'BaseFrameSample', 'UniformRefFrameSample',
+     'PackTrackInputs', 'PackReIDInputs', 'FixScaleResize',
+     'ResizeShortestEdge', 'GTBoxSubOne_GLIP', 'RandomFlip_GLIP',
+-    'RandomSamplingNegPos', 'LoadTextAnnotations', 'RandomLoadText'
++    'RandomSamplingNegPos', 'LoadTextAnnotations', 'RandomLoadText',
++    'RandomTextPrompt',
++    'ResolvabilityCrop'
+ ]
+diff --git a/mmdetection_lae/mmdet/engine/hooks/__init__.py b/mmdetection_lae/mmdet/engine/hooks/__init__.py
+index 5cdbb94..1ec33ec 100644
+--- a/mmdetection_lae/mmdet/engine/hooks/__init__.py
++++ b/mmdetection_lae/mmdet/engine/hooks/__init__.py
+@@ -14,6 +14,8 @@ from .s2pr_training_hook import S2PRTrainingHook
+ from .s2pr_diagnostics_hook import S2PRDiagnosticsHook
+ from .lae_probe_hook import LAEProbeHook
+ from .short_train_profiler_hook import ShortTrainProfilerHook
++from .supaf_setup_hook import SupafSetupHook
++from .supaf_p0_dump_hook import SupafP0DumpHook
+ from .sync_norm_hook import SyncNormHook
+ from .utils import trigger_visualization_hook
+ from .visualization_hook import (DetVisualizationHook,
+@@ -29,5 +31,5 @@ __all__ = [
+     'GroundingVisualizationHook', 'MeanTeacherHeadHook',
+     'InstanceAwarePartialFreezeHook', 'ProposalDiagnosticHook',
+     'ShallowVisGTStageHook', 'ShortTrainProfilerHook', 'S2PRTrainingHook',
+-    'LAEProbeHook', 'S2PRDiagnosticsHook'
++    'LAEProbeHook', 'S2PRDiagnosticsHook', 'SupafSetupHook', 'SupafP0DumpHook'
+ ]
+diff --git a/mmdetection_lae/mmdet/engine/hooks/proposal_diagnostic_hook.py b/mmdetection_lae/mmdet/engine/hooks/proposal_diagnostic_hook.py
+index da6334c..592396b 100644
+--- a/mmdetection_lae/mmdet/engine/hooks/proposal_diagnostic_hook.py
++++ b/mmdetection_lae/mmdet/engine/hooks/proposal_diagnostic_hook.py
+@@ -79,6 +79,7 @@ class ProposalDiagnosticHook(Hook):
+             rescue_summary=self._summarize_rescue(records),
+             decoder_improvement_summary=(
+                 self._summarize_decoder_improvement(records)),
++            hfpm_detail_summary=self._summarize_hfpm_details(records),
+             density_query_summary=self._summarize_density_queries(records),
+             density_semantic_attention_summary=(
+                 self._summarize_density_semantic_attention(records)),
+@@ -166,8 +167,9 @@ class ProposalDiagnosticHook(Hook):
+                         record.get('stages', {}))
+                     for key in ('query_recall', 'rescue_diagnostics',
+                                 'selection_stats', 'promotion_statistics',
+-                                'decoder_improvement',
++                                'decoder_improvement', 'hfpm_detail',
+                                 'proposal_context_stats',
++                                'p2_scale_ring_stats',
+                                 'density_query_allocation',
+                                 'density_semantic_attention',
+                                 'context_feature_adapter',
+@@ -180,6 +182,44 @@ class ProposalDiagnosticHook(Hook):
+                     by_image[image_id] = record
+         return [by_image[image_id] for image_id in sorted(by_image)]
+ 
++    @staticmethod
++    def _summarize_hfpm_details(records):
++        """Aggregate fixed-budget coverage and replacement diagnostics."""
++        details = [record['hfpm_detail'] for record in records
++                   if 'hfpm_detail' in record]
++        if not details:
++            return {}
++        result = dict(num_images=len(details), coverage={},
++                      replacement_quality={})
++        for detail in details:
++            for threshold, values in detail.get(
++                    'replacement_quality', {}).items():
++                destination = result['replacement_quality'].setdefault(
++                    threshold, dict(added=0, added_foreground=0,
++                                    removed=0, removed_foreground=0))
++                for key in destination:
++                    destination[key] += int(values.get(key, 0))
++            for coordinate, thresholds in detail.get('coverage', {}).items():
++                coordinate_result = result['coverage'].setdefault(
++                    coordinate, {})
++                for threshold, groups in thresholds.items():
++                    threshold_result = coordinate_result.setdefault(
++                        threshold, {})
++                    for group, values in groups.items():
++                        destination = threshold_result.setdefault(
++                            group, dict(gt=0, covered={}, rescue=0,
++                                        lost=0, net_rescue=0))
++                        destination['gt'] += int(values.get('gt', 0))
++                        destination['rescue'] += int(values.get('rescue', 0))
++                        destination['lost'] += int(values.get('lost', 0))
++                        destination['net_rescue'] += int(
++                            values.get('net_rescue', 0))
++                        for name, count in values.get('covered', {}).items():
++                            destination['covered'][name] = (
++                                destination['covered'].get(name, 0) +
++                                int(count))
++        return result
++
+     @staticmethod
+     def _summarize(records):
+         totals = {}
+diff --git a/mmdetection_lae/mmdet/models/dense_heads/dino_head.py b/mmdetection_lae/mmdet/models/dense_heads/dino_head.py
+index 54f46d1..e10c13a 100644
+--- a/mmdetection_lae/mmdet/models/dense_heads/dino_head.py
++++ b/mmdetection_lae/mmdet/models/dense_heads/dino_head.py
+@@ -268,10 +268,25 @@ class DINOHead(DeformableDETRHead):
+                     weight=label_weights,
+                     avg_factor=cls_avg_factor)
+             else:
++                # SUP-AF: DN queries inherit the same class-token mask as the
++                # matching branch. Each image contributes a contiguous block of
++                # num_denoising_queries rows, so repeat_interleave aligns the
++                # per-image mask with the concatenated DN targets.
++                _supaf_lw = label_weights
++                _supaf_tok = getattr(self, '_supaf_ignore_tokens', None)
++                if _supaf_tok is not None:
++                    _supaf_n = int((dn_meta or {}).get(
++                        'num_denoising_queries', 0))
++                    if (_supaf_n
++                            and _supaf_tok.shape[0] * _supaf_n
++                            == cls_scores.shape[0]):
++                        _supaf_lw = label_weights[:, None] * _supaf_tok \
++                            .repeat_interleave(_supaf_n, dim=0) \
++                            .to(label_weights.dtype).to(label_weights.device)
+                 loss_cls = self.loss_cls(
+                     cls_scores,
+                     labels,
+-                    label_weights,
++                    _supaf_lw,
+                     avg_factor=cls_avg_factor)
+         else:
+             loss_cls = torch.zeros(
+diff --git a/mmdetection_lae/mmdet/models/dense_heads/lae_dino_head.py b/mmdetection_lae/mmdet/models/dense_heads/lae_dino_head.py
+index dfc6099..3c3d537 100644
+--- a/mmdetection_lae/mmdet/models/dense_heads/lae_dino_head.py
++++ b/mmdetection_lae/mmdet/models/dense_heads/lae_dino_head.py
+@@ -13,12 +13,15 @@ from mmengine.structures import InstanceData
+ from torch import Tensor
+ 
+ from mmdet.models.losses import QualityFocalLoss
++from mmdet.models.dense_heads.rank_loss import (
++    accumulate, finalise, group_key)
+ from mmdet.registry import MODELS
+ from mmdet.structures import SampleList
+ from mmdet.structures.bbox import (bbox_cxcywh_to_xyxy, bbox_overlaps,
+                                    bbox_xyxy_to_cxcywh)
+ from mmdet.utils import InstanceList, reduce_mean
+-from ..layers import inverse_sigmoid
++from ..layers import (DFineRegBranch, dfine_dfl_loss, inverse_sigmoid,
++                      matched_high_iou_residual_loss)
+ from .atss_vlfusion_head import convert_grounding_to_cls_scores
+ from .dino_head import DINOHead
+ 
+@@ -137,6 +140,12 @@ class LAEDINOHead(DINOHead):
+                  dual_route_layers=(4, 5),
+                  scale_expert_audit_head=None,
+                  scale_expert_layers=(4, 5),
++                 high_iou_box_residual=None,
++                 high_iou_box_residual_loss_weight: float = 0.0,
++                 high_iou_box_residual_min_weight: float = 0.25,
++                 high_iou_box_residual_focus_iou: float = 0.5,
++                 high_iou_box_residual_beta: float = 0.02,
++                 high_iou_box_residual_unmatched_weight: float = 0.0,
+                  nwd_loss_weight: float = 0.0,
+                  nwd_small_area: float = 96**2,
+                  nwd_min_weight: float = 0.25,
+@@ -158,9 +167,86 @@ class LAEDINOHead(DINOHead):
+                  dca_negative_weight: float = 0.25,
+                  dca_rank_topk: int = 10,
+                  dca_alpha: float = 1.0,
++                 use_dfine_reg: bool = False,
++                 dfine_reg_max: int = 32,
++                 dfine_delta_range: float = 4.0,
++                 dfine_loss_weight: float = 0.0,
++                 dfine_iou_gamma: float = 2.0,
++                 use_dfine_residual: bool = False,
++                 dfine_residual_range: float = 1.0,
++                 dfine_freeze_base: bool = True,
++                 b2_roi_refiner=None,
++                 iou_aware_cls_tau: float = 0.0,
++                 iou_aware_cls_norm: str = 'detr',
++                 iou_aware_min_quality: float = 0.0,
++                 rank_loss_weight: float = 0.0,
++                 rank_loss_temperature: float = 0.1,
+                  **kwargs):
+         self.contrastive_cfg = contrastive_cfg
+         self.max_text_len = contrastive_cfg.get('max_text_len', 256)
++        self.use_dfine_reg = bool(use_dfine_reg)
++        self.dfine_reg_max = int(dfine_reg_max)
++        self.dfine_delta_range = float(dfine_delta_range)
++        self.dfine_loss_weight = float(dfine_loss_weight)
++        self.dfine_iou_gamma = float(dfine_iou_gamma)
++        self.use_dfine_residual = bool(use_dfine_residual)
++        self.dfine_residual_range = float(dfine_residual_range)
++        self.dfine_freeze_base = bool(dfine_freeze_base)
++        # ---- IoU-aware classification target (GFL style) ------------------
++        # ``iou_aware_cls_tau == 0`` keeps the historical binary token-level
++        # target and is numerically identical to the old behaviour, so every
++        # existing config is unaffected.  With tau > 0 the positive target
++        # becomes ``iou ** tau`` where iou is measured between *this layer's*
++        # decoded box and its matched GT box, in pixel space.  The point is to
++        # make the same classification head learn box quality during training
++        # instead of reading it off frozen features post hoc (which is what
++        # query-quality / DCA / HFPM re-ranking tried and failed to do).
++        #
++        # ``iou_aware_cls_norm``:
++        #   'detr' (default) keeps the historical normaliser
++        #          ``num_pos + bg_cls_weight * num_neg``, so the *only* change
++        #          in the ablation is the target value;
++        #   'gfl'  uses ``sum(quality)`` as the GFL paper prescribes.  It is
++        #          much smaller than the DETR normaliser (900 queries vs ~20
++        #          positives), i.e. it multiplies the classification loss by
++        #          roughly 40x, so it is offered only as an explicit variant.
++        self.iou_aware_cls_tau = float(iou_aware_cls_tau)
++        self.iou_aware_cls_norm = str(iou_aware_cls_norm)
++        self.iou_aware_min_quality = float(iou_aware_min_quality)
++        # Pairwise ranking loss over the queries matched to the same
++        # object (mmdet/models/dense_heads/rank_loss.py).  It supplies
++        # the relation a pointwise target cannot express: within one
++        # object, better boxes must score above worse ones.
++        self.rank_loss_weight = float(rank_loss_weight)
++        self.rank_loss_temperature = float(rank_loss_temperature)
++        if self.rank_loss_weight < 0:
++            raise ValueError('rank_loss_weight must be non-negative')
++        if self.rank_loss_temperature <= 0:
++            raise ValueError('rank_loss_temperature must be positive')
++        if self.iou_aware_cls_tau < 0:
++            raise ValueError('iou_aware_cls_tau must be non-negative')
++        if self.iou_aware_cls_norm not in ('gfl', 'detr'):
++            raise ValueError(
++                "iou_aware_cls_norm must be 'gfl' or 'detr'")
++        if not 0.0 <= self.iou_aware_min_quality <= 1.0:
++            raise ValueError(
++                'iou_aware_min_quality must be within [0, 1]')
++        if self.use_dfine_reg and self.use_dfine_residual:
++            raise ValueError(
++                'use_dfine_reg and use_dfine_residual are mutually exclusive')
++        if self.use_dfine_residual and self.dfine_residual_range <= 0:
++            raise ValueError('dfine_residual_range must be positive')
++        self._dfine_base_deltas = {}
++        if self.dfine_reg_max < 1:
++            raise ValueError('dfine_reg_max must be positive')
++        if self.dfine_delta_range <= 0:
++            raise ValueError('dfine_delta_range must be positive')
++        if self.dfine_loss_weight < 0:
++            raise ValueError('dfine_loss_weight must be non-negative')
++        if self.dfine_iou_gamma < 0:
++            raise ValueError('dfine_iou_gamma must be non-negative')
++        self._dfine_targets = []
++        self._dfine_refs = None
+         self.iou_quality_cfg = copy.deepcopy(iou_quality_cfg)
+         self.iou_quality_loss_weight = float(iou_quality_loss_weight)
+         self.iou_quality_negative_weight = float(
+@@ -173,6 +259,18 @@ class LAEDINOHead(DINOHead):
+         self.dca_negative_weight = float(dca_negative_weight)
+         self.dca_rank_topk = int(dca_rank_topk)
+         self.dca_alpha = float(dca_alpha)
++        self.high_iou_box_residual_cfg = copy.deepcopy(
++            high_iou_box_residual)
++        self.high_iou_box_residual_loss_weight = float(
++            high_iou_box_residual_loss_weight)
++        self.high_iou_box_residual_min_weight = float(
++            high_iou_box_residual_min_weight)
++        self.high_iou_box_residual_focus_iou = float(
++            high_iou_box_residual_focus_iou)
++        self.high_iou_box_residual_beta = float(
++            high_iou_box_residual_beta)
++        self.high_iou_box_residual_unmatched_weight = float(
++            high_iou_box_residual_unmatched_weight)
+ 
+         super().__init__(**kwargs)
+         if instance_aware_visgt is not None and feature_lora is not None:
+@@ -222,6 +320,31 @@ class LAEDINOHead(DINOHead):
+         self.scale_expert_audit_head = (
+             MODELS.build(scale_expert_audit_head)
+             if scale_expert_audit_head is not None else None)
++        self.high_iou_box_residual = (
++            MODELS.build(self.high_iou_box_residual_cfg)
++            if self.high_iou_box_residual_cfg is not None else None)
++        self.b2_roi_refiner = (
++            MODELS.build(b2_roi_refiner)
++            if b2_roi_refiner is not None else None)
++        self._b2_record = None
++        if self.high_iou_box_residual_loss_weight < 0:
++            raise ValueError(
++                'high_iou_box_residual_loss_weight must be non-negative')
++        if not 0 <= self.high_iou_box_residual_min_weight <= 1:
++            raise ValueError(
++                'high_iou_box_residual_min_weight must be in [0, 1]')
++        if not 0 < self.high_iou_box_residual_focus_iou <= 1:
++            raise ValueError(
++                'high_iou_box_residual_focus_iou must be in (0, 1]')
++        if self.high_iou_box_residual_beta <= 0:
++            raise ValueError('high_iou_box_residual_beta must be positive')
++        if not 0 <= self.high_iou_box_residual_unmatched_weight <= 1:
++            raise ValueError(
++                'high_iou_box_residual_unmatched_weight must be in [0, 1]')
++        if (self.high_iou_box_residual_loss_weight > 0 and
++                self.high_iou_box_residual is None):
++            raise ValueError(
++                'high IoU residual loss requires a residual module')
+         self.scale_expert_layers = tuple(
+             sorted({int(layer_id) for layer_id in scale_expert_layers}))
+         if self.scale_expert_audit_head is not None:
+@@ -312,6 +435,7 @@ class LAEDINOHead(DINOHead):
+         self._last_predict_outputs = None
+         self._last_iou_quality_logits = None
+         self._iou_quality_losses = []
++        self._rank_store = {}
+         self._last_dca_logits = None
+         self._last_dca_native_scores = None
+         self._dca_losses = []
+@@ -324,16 +448,28 @@ class LAEDINOHead(DINOHead):
+         self._scale_expert_localization_losses = {}
+         self._scale_expert_semantic_losses = {}
+         self._loss_single_index = 0
++        self._high_iou_box_record = None
++        self._high_iou_box_loss = None
++        self._high_iou_box_metrics = {}
+ 
+     def _init_layers(self) -> None:
+         """Initialize classification branch and regression branch of head."""
+         fc_cls = ContrastiveEmbed(**self.contrastive_cfg)
+-        reg_branch = []
+-        for _ in range(self.num_reg_fcs):
+-            reg_branch.append(Linear(self.embed_dims, self.embed_dims))
+-            reg_branch.append(nn.ReLU())
+-        reg_branch.append(Linear(self.embed_dims, 4))
+-        reg_branch = nn.Sequential(*reg_branch)
++        if self.use_dfine_reg:
++            if getattr(self, 'share_pred_layer', False):
++                raise ValueError(
++                    'use_dfine_reg requires share_pred_layer=False')
++            reg_branch = DFineRegBranch(
++                embed_dims=self.embed_dims,
++                reg_max=self.dfine_reg_max,
++                delta_range=self.dfine_delta_range)
++        else:
++            reg_branch = []
++            for _ in range(self.num_reg_fcs):
++                reg_branch.append(Linear(self.embed_dims, self.embed_dims))
++                reg_branch.append(nn.ReLU())
++            reg_branch.append(Linear(self.embed_dims, 4))
++            reg_branch = nn.Sequential(*reg_branch)
+ 
+         # NOTE: due to the fc_cls is a contrastive embedding and don't
+         # have any trainable parameters,we do not need to copy it.
+@@ -348,6 +484,22 @@ class LAEDINOHead(DINOHead):
+             self.reg_branches = nn.ModuleList([
+                 copy.deepcopy(reg_branch) for _ in range(self.num_pred_layer)
+             ])
++        if self.use_dfine_residual:
++            if self.share_pred_layer:
++                raise ValueError(
++                    'use_dfine_residual requires share_pred_layer=False')
++            self.dfine_residual_branches = nn.ModuleList([
++                DFineRegBranch(
++                    embed_dims=self.embed_dims,
++                    reg_max=self.dfine_reg_max,
++                    delta_range=self.dfine_residual_range)
++                for _ in range(self.num_pred_layer - 1)
++            ])
++            if self.dfine_freeze_base:
++                for param in self.reg_branches.parameters():
++                    param.requires_grad_(False)
++        else:
++            self.dfine_residual_branches = None
+         if self.iou_quality_cfg is None:
+             self.iou_quality_head = None
+         else:
+@@ -389,12 +541,24 @@ class LAEDINOHead(DINOHead):
+ 
+     def init_weights(self) -> None:
+         """Initialize weights of the Deformable DETR head."""
+-        for m in self.reg_branches:
+-            constant_init(m[-1], 0, bias=0)
+-        nn.init.constant_(self.reg_branches[0][-1].bias.data[2:], -2.0)
+-        if self.as_two_stage:
++        if self.use_dfine_reg:
++            for m in self.reg_branches:
++                if not hasattr(m, 'reset_parameters'):
++                    raise TypeError('DFineRegBranch must define reset_parameters')
++                m.reset_parameters()
++        else:
+             for m in self.reg_branches:
+-                nn.init.constant_(m[-1].bias.data[2:], 0.0)
++                constant_init(m[-1], 0, bias=0)
++            nn.init.constant_(self.reg_branches[0][-1].bias.data[2:], -2.0)
++            if self.as_two_stage:
++                for m in self.reg_branches:
++                    nn.init.constant_(m[-1].bias.data[2:], 0.0)
++        if self.use_dfine_residual:
++            for m in self.dfine_residual_branches:
++                m.reset_parameters()
++            if self.dfine_freeze_base:
++                for param in self.reg_branches.parameters():
++                    param.requires_grad_(False)
+ 
+     def _get_targets_single(self, cls_score: Tensor, bbox_pred: Tensor,
+                             gt_instances: InstanceData,
+@@ -532,6 +696,9 @@ class LAEDINOHead(DINOHead):
+         self._last_dca_native_scores = None
+         self._dual_route_records = {}
+         self._scale_expert_records = {}
++        self._high_iou_box_record = None
++        self._dfine_base_deltas = {}
++        self._b2_record = None
+ 
+         for layer_id in range(hidden_states.shape[0]):
+             reference = inverse_sigmoid(references[layer_id])
+@@ -611,6 +778,12 @@ class LAEDINOHead(DINOHead):
+                                         if self.feature_lora_dual_head else
+                                         hidden_state)
+             tmp_reg_preds = self.reg_branches[layer_id](regression_hidden_state)
++            if self.use_dfine_residual:
++                base_delta = tmp_reg_preds
++                residual_delta = self.dfine_residual_branches[layer_id](
++                    regression_hidden_state)
++                tmp_reg_preds = base_delta + residual_delta
++                self._dfine_base_deltas[layer_id] = base_delta.detach()
+             if reference.shape[-1] == 4:
+                 # When `layer` is 0 and `as_two_stage` of the detector
+                 # is `True`, or when `layer` is greater than 0 and
+@@ -683,6 +856,20 @@ class LAEDINOHead(DINOHead):
+                             raw_text=parallel_raw_text)
+                 self._scale_expert_records[layer_id] = expert_record
+             outputs_coord = tmp_reg_preds.sigmoid()
++            if (self.b2_roi_refiner is not None and
++                    layer_id == hidden_states.shape[0] - 1):
++                hr_feature = getattr(self, '_b2_hr_feature', None)
++                if hr_feature is None:
++                    raise RuntimeError(
++                        'B2 refiner requires a detector-extracted stage0 '
++                        'feature')
++                outputs_coord, self._b2_record = self.b2_roi_refiner(
++                    query=hidden_state, boxes=outputs_coord,
++                    hr_feature=hr_feature)
++            if (self.high_iou_box_residual is not None and
++                    layer_id == hidden_states.shape[0] - 1):
++                outputs_coord, self._high_iou_box_record = \
++                    self.high_iou_box_residual(hidden_state, outputs_coord)
+             if (self.iou_quality_head is not None and
+                     layer_id == hidden_states.shape[0] - 1):
+                 self._last_iou_quality_logits = self.iou_quality_head(
+@@ -845,6 +1032,7 @@ class LAEDINOHead(DINOHead):
+         self._instance_class_sign_losses = []
+         self._instance_class_sign_metrics = []
+         self._iou_quality_losses = []
++        self._rank_store = {}
+         self._dca_losses = []
+         self._dual_route_localization_losses = {}
+         self._dual_route_semantic_losses = {}
+@@ -854,6 +1042,13 @@ class LAEDINOHead(DINOHead):
+         self._instance_margin_index = 0
+         self._nwd_losses = {}
+         self._loss_single_index = 0
++        self._qtcd_num_dec_layers = int(all_layers_cls_scores.size(0))
++        self._qtcd_box_losses = {}
++        self._qtcd_floor_losses = {}
++        self._qtcd_mod3_stats = {}
++        self._high_iou_box_loss = None
++        self._high_iou_box_metrics = {}
++        self._dfine_targets = []
+         # The forward residual includes denoising queries. Matching losses
+         # operate on the suffix after the denoising prefix.
+         num_dn = int((dn_meta or {}).get('num_denoising_queries', 0))
+@@ -876,6 +1071,14 @@ class LAEDINOHead(DINOHead):
+         dca_native_scores = getattr(self, '_last_dca_native_scores', None)
+         if dca_native_scores is not None and num_dn:
+             self._last_dca_native_scores = dca_native_scores[:, num_dn:]
++        if num_dn and self._high_iou_box_record is not None:
++            total_queries = all_layers_cls_scores.shape[2]
++            self._high_iou_box_record = {
++                name: (value[:, num_dn:]
++                       if isinstance(value, Tensor) and value.ndim >= 3 and
++                       value.shape[1] == total_queries else value)
++                for name, value in self._high_iou_box_record.items()
++            }
+         if num_dn and self._dual_route_records:
+             total_queries = all_layers_cls_scores.shape[2]
+             trimmed_records = {}
+@@ -902,6 +1105,9 @@ class LAEDINOHead(DINOHead):
+             all_layers_cls_scores, all_layers_bbox_preds, enc_cls_scores,
+             enc_bbox_preds, batch_gt_instances, batch_img_metas, dn_meta,
+             batch_gt_instances_ignore)
++        if self.rank_loss_weight > 0 and self._rank_store.get('scores'):
++            loss_dict['loss_rank'] = self.rank_loss_weight * finalise(
++                self._rank_store, self.rank_loss_temperature)
+         if self.instance_margin_weight > 0 and self._instance_margin_losses:
+             margins = self._instance_margin_losses
+             weighted = [value * self.instance_margin_weight for value in margins]
+@@ -1026,6 +1232,66 @@ class LAEDINOHead(DINOHead):
+                     'expert_box_delta'].norm(dim=-1).mean()
+                 loss_dict['scale_expert_semantic_delta_abs'] = final_record[
+                     'expert_semantic_delta'].abs().mean()
++        if (getattr(self, 'high_iou_box_residual', None) is not None and
++                getattr(self, '_high_iou_box_loss', None) is not None):
++            loss_dict['loss_high_iou_box_residual'] = (
++                self._high_iou_box_loss *
++                self.high_iou_box_residual_loss_weight)
++            for name, value in self._high_iou_box_metrics.items():
++                loss_dict[f'high_iou_box_{name}'] = value.detach()
++            if self._high_iou_box_record is not None:
++                loss_dict['high_iou_box_delta_norm'] = \
++                    self._high_iou_box_record['delta_norm'].detach().mean()
++                loss_dict['high_iou_box_writeback'] = \
++                    self._high_iou_box_record['native_boxes'].new_tensor(
++                        float(self._high_iou_box_record['writeback']))
++        if ((self.use_dfine_reg or self.use_dfine_residual) and
++                self.dfine_loss_weight > 0 and
++                self._dfine_refs is not None and self._dfine_targets):
++            num_layers = min(len(self._dfine_targets),
++                             self.num_pred_layer - 1,
++                             len(self._dfine_refs))
++            for layer_id in range(num_layers):
++                if self.use_dfine_residual:
++                    logits = self.dfine_residual_branches[
++                        layer_id].last_logits
++                else:
++                    logits = self.reg_branches[layer_id].last_logits
++                if logits is None:
++                    continue
++                if num_dn:
++                    logits = logits[:, num_dn:]
++                item = self._dfine_targets[layer_id]
++                if len(item) == 4:
++                    tgt, wgt, pred, base_delta = item
++                    if num_dn and base_delta is not None:
++                        base_delta = base_delta[:, num_dn:]
++                else:
++                    tgt, wgt, pred = item
++                    base_delta = None
++                reference = self._dfine_refs[layer_id]
++                if num_dn:
++                    reference = reference[:, num_dn:]
++                loss_dfl = dfine_dfl_loss(
++                    logits, tgt, wgt, pred, reference,
++                    self.dfine_reg_max, self.dfine_delta_range,
++                    self.dfine_iou_gamma, base_delta=base_delta)
++                value = loss_dfl * self.dfine_loss_weight
++                if layer_id == num_layers - 1:
++                    loss_dict['loss_dfl'] = value
++                else:
++                    loss_dict[f'd{layer_id}.loss_dfl'] = value
++        if (getattr(self, 'qtcd_mode', 'none') == 'qtcd'
++                and bool(getattr(self, 'qtcd_enable_mod3', True))):
++            final_dec = self._qtcd_num_dec_layers - 1
++            l_box_w = float(getattr(self, 'qtcd_lambda_box', 0.50))
++            l_flr_w = float(getattr(self, 'qtcd_lambda_floor', 0.25))
++            for lid in range(self._qtcd_num_dec_layers):
++                prefix = '' if lid == final_dec else f'd{lid}.'
++                if l_box_w > 0.0 and lid in self._qtcd_box_losses:
++                    loss_dict[prefix + 'loss_qtcd_box'] = self._qtcd_box_losses[lid]
++                if l_flr_w > 0.0 and lid in self._qtcd_floor_losses:
++                    loss_dict[prefix + 'loss_qtcd_floor'] = self._qtcd_floor_losses[lid]
+         return loss_dict
+ 
+     def predict(self,
+@@ -1417,6 +1683,7 @@ class LAEDINOHead(DINOHead):
+             batch_img_metas.append(data_sample.metainfo)
+             batch_gt_instances.append(data_sample.gt_instances)
+ 
++        self._dfine_refs = references
+         outs = self(hidden_states, references, memory_text, text_token_mask,
+                     instance_text_anchor, instance_class_token_maps,
+                     candidate_features,
+@@ -1489,6 +1756,443 @@ class LAEDINOHead(DINOHead):
+         losses = self.loss_by_feat(*loss_inputs)
+         return losses
+     
++    # ---------------- QTCD (Commit 2C-1 & 2C-2) ----------------
++    @staticmethod
++    def _qtcd_apply_containment(wg_rows, query_boxes_px, cb, cl, conf, nC,
++                                c_iof, c_ar):
++        '''Exempt container class weights to min(w, 1 - conf) when small boxes
++        query_boxes_px [K, 4] are spatially enclosed inside container priors
++        cb [M, 4] (IoF >= c_iof and Area(cb)/Area(q) >= c_ar).'''
++        if query_boxes_px.numel() == 0 or cb.numel() == 0:
++            return wg_rows
++        qw = (query_boxes_px[:, 2] - query_boxes_px[:, 0]).clamp(min=0.0)
++        qh = (query_boxes_px[:, 3] - query_boxes_px[:, 1]).clamp(min=0.0)
++        area_q_raw = qw * qh
++        valid_q = (area_q_raw > 0.0).unsqueeze(1)
++        area_q = area_q_raw.clamp(min=1e-6).unsqueeze(1)
++        area_c = ((cb[:, 2] - cb[:, 0]).clamp(min=0.0) *
++                  (cb[:, 3] - cb[:, 1]).clamp(min=0.0)).unsqueeze(0)
++        ix1 = torch.maximum(query_boxes_px[:, None, 0], cb[None, :, 0])
++        iy1 = torch.maximum(query_boxes_px[:, None, 1], cb[None, :, 1])
++        ix2 = torch.minimum(query_boxes_px[:, None, 2], cb[None, :, 2])
++        iy2 = torch.minimum(query_boxes_px[:, None, 3], cb[None, :, 3])
++        inter = (ix2 - ix1).clamp(min=0.0) * (iy2 - iy1).clamp(min=0.0)
++        hit = valid_q & ((inter / area_q) >= c_iof) & ((area_c / area_q) >= c_ar)
++        if not bool(hit.any()):
++            return wg_rows
++        out_rows = wg_rows.clone()
++        cand_w = (1.0 - conf.to(wg_rows.dtype)).clamp(0.0, 1.0).unsqueeze(0).expand_as(inter)
++        cand_w = torch.where(hit, cand_w, torch.ones_like(cand_w))
++        for c in torch.unique(cl).tolist():
++            c = int(c)
++            if 0 <= c < nC:
++                min_w_c = cand_w[:, cl == c].amin(dim=-1)
++                out_rows[:, c] = torch.minimum(out_rows[:, c], min_w_c)
++        return out_rows
++
++    def _qtcd_build_gate(self, labels, label_weights, text_mask,
++                         bbox_preds, bbox_weights_list, batch_img_metas,
++                         bbox_targets_list=None, gt_boxes_list=None,
++                         mod3_matches=None):
++        '''Per-(image, query, token) weight in [0,1]; None when inactive.'''
++        mode = getattr(self, 'qtcd_mode', 'none')
++        if mode not in ('qtcd', 'ignore_region'):
++            return None
++        cms = getattr(self, '_qtcd_class_maps', None)
++        priors = getattr(self, '_qtcd_batch_priors', None)
++        if cms is None or priors is None:
++            return None
++        with torch.no_grad():
++            bs, nq, T = label_weights.shape
++            dev = label_weights.device
++            rho_bg = float(getattr(self, 'qtcd_rho_bg', 1.0))
++            c_iof = float(getattr(self, 'qtcd_contain_iof', 0.70))
++            c_ar = float(getattr(self, 'qtcd_contain_area_ratio', 4.0))
++            dup_iou = float(getattr(self, 'qtcd_dup_iou_thr', 0.50))
++            pthr = float(getattr(self, 'qtcd_pseudo_thr', 0.40))
++            use_calib = (mode == 'qtcd'
++                         and bool(getattr(self, 'qtcd_enable_calib', True)))
++            mod1 = (mode == 'qtcd'
++                    and bool(getattr(self, 'qtcd_enable_mod1', True)))
++            use_1to1 = (mode == 'qtcd'
++                        and bool(getattr(self, 'qtcd_mod3_1to1', False))
++                        and mod3_matches is not None)
++            gate = torch.ones((bs, nq, T), dtype=label_weights.dtype, device=dev)
++            for i in range(bs):
++                cm = cms[i] if i < len(cms) else None
++                if cm is None:
++                    continue
++                if not torch.is_tensor(cm):
++                    cm = torch.as_tensor(cm)
++                cm = cm.to(dev)
++                if cm.dim() != 2:
++                    continue
++                nC = cm.size(0)
++                ih, iw = batch_img_metas[i]['img_shape'][:2]
++                ih, iw = float(ih), float(iw)
++                factor_i = bbox_preds.new_tensor([iw, ih, iw, ih], dtype=torch.float32)
++                bw = bbox_weights_list[i]
++                pos_q = (bw[:, 0] > 0)
++                neg_q = ~pos_q
++                px = bbox_cxcywh_to_xyxy(bbox_preds[i].detach().float()) * factor_i
++                cw = min(T, cm.size(-1))
++                class_tok = (cm[:, :cw] > 0).to(gate.dtype)
++                real = class_tok.sum(0) > 0
++                wg = torch.ones((nq, nC), dtype=gate.dtype, device=dev)
++                ent = priors[i] if i < len(priors) else None
++                m_info = (mod3_matches[i]
++                          if (use_1to1 and i < len(mod3_matches)) else None)
++                has_1to1 = (m_info is not None
++                            and len(m_info['matched_q']) > 0)
++                mg_idx = None
++                mb = None
++                cl = None
++                if ent is not None and ent['boxes'].numel() > 0:
++                    cb = ent['boxes'].to(dev).float()
++                    cl = ent['labels'].long().to(dev)
++                    cphi = ent['phi'].to(dev).float()
++                    csc = ent['scores'].to(dev).float()
++                    conf = cphi if use_calib else (csc >= pthr).to(cphi.dtype)
++                    if has_1to1:
++                        m_loc_t = torch.tensor(
++                            m_info['matched_m'], dtype=torch.long, device=dev)
++                        mg_idx = m_info['hi_global_idx'][m_loc_t]
++                        keep_soft = torch.ones(
++                            (cb.size(0),), dtype=torch.bool, device=dev)
++                        keep_soft[mg_idx] = False
++                        cb_soft = cb[keep_soft]
++                        cl_soft = cl[keep_soft]
++                        conf_soft = conf[keep_soft]
++                        mb = cb[mg_idx]
++                    else:
++                        cb_soft = cb
++                        cl_soft = cl
++                        conf_soft = conf
++                    if neg_q.any():
++                        idx = neg_q.nonzero(as_tuple=False).squeeze(1)
++                        if cb_soft.numel() > 0:
++                            iou = bbox_overlaps(px[idx], cb_soft)
++                            if mode == 'ignore_region':
++                                ramp = (iou >= 0.50).to(iou.dtype)
++                            else:
++                                ramp = ((iou - 0.15) / 0.35).clamp(0.0, 1.0)
++                            for c in torch.unique(cl_soft).tolist():
++                                c = int(c)
++                                if 0 <= c < nC:
++                                    m_idx = (cl_soft == c).nonzero(as_tuple=False).squeeze(1)
++                                    col = (ramp[:, m_idx] * conf_soft[m_idx].unsqueeze(0)).amax(dim=-1)
++                                    if mode == 'ignore_region':
++                                        wg[idx, c] = (1.0 - col).to(gate.dtype)
++                                    else:
++                                        wg[idx, c] = (rho_bg * (1.0 - col)).to(gate.dtype)
++                        if gt_boxes_list is not None and gt_boxes_list[i] is not None:
++                            g = gt_boxes_list[i].to(dev).float()
++                            if g.numel() > 0:
++                                d, nearest_g = bbox_overlaps(px[idx], g).max(dim=-1)
++                                safe = d >= dup_iou
++                                if bool(safe.any()):
++                                    safe_idx = idx[safe]
++                                    wg[safe_idx, :] = 1.0
++                                    if mod1:
++                                        wg[safe_idx] = self._qtcd_apply_containment(
++                                            wg[safe_idx], g[nearest_g[safe]],
++                                            cb, cl, conf, nC, c_iof, c_ar)
++                        if has_1to1 and mb is not None and mb.numel() > 0:
++                            d_m, nearest_m = bbox_overlaps(px[idx], mb).max(dim=-1)
++                            dup_m = d_m >= dup_iou
++                            if bool(dup_m.any()):
++                                dup_idx = idx[dup_m]
++                                wg[dup_idx, :] = 1.0
++                                if mod1:
++                                    wg[dup_idx] = self._qtcd_apply_containment(
++                                        wg[dup_idx], mb[nearest_m[dup_m]],
++                                        cb, cl, conf, nC, c_iof, c_ar)
++                    if pos_q.any():
++                        sq = pos_q.nonzero(as_tuple=False).squeeze(1)
++                        if mod1 and bbox_targets_list is not None:
++                            assigned_gt_px = (
++                                bbox_cxcywh_to_xyxy(bbox_targets_list[i][sq].float())
++                                * factor_i)
++                            wg[sq] = self._qtcd_apply_containment(
++                                wg[sq], assigned_gt_px, cb, cl, conf, nC,
++                                c_iof, c_ar)
++                        elif mode == 'qtcd' and not mod1:
++                            for c in torch.unique(cl).tolist():
++                                c = int(c)
++                                if 0 <= c < nC:
++                                    c_max = conf[cl == c].amax().to(gate.dtype)
++                                    wg[sq, c] = (1.0 - c_max).clamp(0.0, 1.0)
++                    if has_1to1 and mg_idx is not None:
++                        q_win_t = torch.tensor(
++                            m_info['matched_q'], dtype=torch.long, device=dev)
++                        wg[q_win_t, :] = 1.0
++                        if mod1:
++                            wg[q_win_t] = self._qtcd_apply_containment(
++                                wg[q_win_t], mb, cb, cl, conf, nC,
++                                c_iof, c_ar)
++                        for q_w, g_i in zip(m_info['matched_q'], mg_idx.tolist()):
++                            c_w = int(cl[g_i])
++                            if 0 <= c_w < nC:
++                                wg[q_w, c_w] = 0.0
++                tok_cnt = class_tok.sum(0).clamp_min(1.0)
++                gtok = ((wg @ class_tok) / tok_cnt.unsqueeze(0)).clamp(0.0, 1.0)
++                gtok = torch.where(real.unsqueeze(0), gtok, torch.ones_like(gtok))
++                if has_1to1 and mg_idx is not None and cl is not None:
++                    class_tok_bool = (cm[:, :cw] > 0)
++                    for q_w, g_i in zip(m_info['matched_q'], mg_idx.tolist()):
++                        c_w = int(cl[g_i])
++                        if 0 <= c_w < nC:
++                            gtok[q_w, class_tok_bool[c_w]] = 0.0
++                gate[i, :, :cw] = gtok.to(gate.dtype)
++            self._qtcd_gate_stats = dict(
++                gmin=float(gate.min()), gmax=float(gate.max()),
++                frac_lt1=float((gate < 1.0 - 1e-6).float().mean()))
++        return gate
++
++    def _qtcd_build_dn_gate(self, label_weights, dn_bbox_preds, batch_img_metas):
++        '''DN containment gate (Mod1 only, no Mod2 background IoU decay).'''
++        if (getattr(self, 'qtcd_mode', 'none') != 'qtcd'
++                or not bool(getattr(self, 'qtcd_enable_mod1', True))):
++            return None
++        cms = getattr(self, '_qtcd_class_maps', None)
++        priors = getattr(self, '_qtcd_batch_priors', None)
++        if cms is None or priors is None:
++            return None
++        bs, nq, T = label_weights.shape
++        if nq == 0:
++            return None
++        with torch.no_grad():
++            dev = label_weights.device
++            c_iof = float(getattr(self, 'qtcd_contain_iof', 0.70))
++            c_ar = float(getattr(self, 'qtcd_contain_area_ratio', 4.0))
++            pthr = float(getattr(self, 'qtcd_pseudo_thr', 0.40))
++            use_calib = bool(getattr(self, 'qtcd_enable_calib', True))
++            gate = torch.ones((bs, nq, T), dtype=label_weights.dtype, device=dev)
++            for i in range(bs):
++                cm = cms[i] if i < len(cms) else None
++                ent = priors[i] if i < len(priors) else None
++                if cm is None or ent is None or ent['boxes'].numel() == 0:
++                    continue
++                if not torch.is_tensor(cm):
++                    cm = torch.as_tensor(cm)
++                cm = cm.to(dev)
++                if cm.dim() != 2:
++                    continue
++                nC = cm.size(0)
++                ih, iw = batch_img_metas[i]['img_shape'][:2]
++                ih, iw = float(ih), float(iw)
++                factor_i = dn_bbox_preds.new_tensor([iw, ih, iw, ih], dtype=torch.float32)
++                dn_px = bbox_cxcywh_to_xyxy(dn_bbox_preds[i].detach().float()) * factor_i
++                cb = ent['boxes'].to(dev).float()
++                cl = ent['labels'].long().to(dev)
++                cphi = ent['phi'].to(dev).float()
++                csc = ent['scores'].to(dev).float()
++                conf = cphi if use_calib else (csc >= pthr).to(cphi.dtype)
++                wg = torch.ones((nq, nC), dtype=gate.dtype, device=dev)
++                wg = self._qtcd_apply_containment(
++                    wg, dn_px, cb, cl, conf, nC, c_iof, c_ar)
++                cw = min(T, cm.size(-1))
++                class_tok = (cm[:, :cw] > 0).to(gate.dtype)
++                real = class_tok.sum(0) > 0
++                tok_cnt = class_tok.sum(0).clamp_min(1.0)
++                gtok = ((wg @ class_tok) / tok_cnt.unsqueeze(0)).clamp(0.0, 1.0)
++                gtok = torch.where(real.unsqueeze(0), gtok, torch.ones_like(gtok))
++                gate[i, :, :cw] = gtok.to(gate.dtype)
++        return gate
++
++    def _qtcd_match_mod3(self, raw_cls_scores, raw_bbox_preds,
++                         bbox_weights_list, batch_img_metas):
++        '''1-to-1 greedy matching of high-confidence non-GT priors to unmatched
++        decoder queries (no_grad). Shared between Mod2 handoff and Mod3 loss.'''
++        cms = getattr(self, '_qtcd_class_maps', None)
++        priors = getattr(self, '_qtcd_batch_priors', None)
++        if cms is None or priors is None:
++            return None
++        bs = raw_cls_scores.size(0)
++        dev = raw_cls_scores.device
++        hi_phi = float(getattr(self, 'qtcd_hi_phi', 0.65))
++        match_iou = float(getattr(self, 'qtcd_match_iou', 0.30))
++        pthr = float(getattr(self, 'qtcd_pseudo_thr', 0.40))
++        use_calib = bool(getattr(self, 'qtcd_enable_calib', True))
++        results = [None] * bs
++        with torch.no_grad(), autocast(enabled=False):
++            for i in range(bs):
++                ent = priors[i] if i < len(priors) else None
++                cm = cms[i] if i < len(cms) else None
++                if ent is None or cm is None or ent['boxes'].numel() == 0:
++                    continue
++                if not torch.is_tensor(cm):
++                    cm = torch.as_tensor(cm)
++                cm = cm.to(dev)
++                if cm.dim() != 2:
++                    continue
++                nC = cm.size(0)
++                cw = min(raw_cls_scores.size(-1), cm.size(-1))
++                tok_mask_c = (cm[:, :cw] > 0)
++                cb = ent['boxes'].to(dev).float()
++                cl = ent['labels'].long().to(dev)
++                cphi = ent['phi'].to(dev).float()
++                csc = ent['scores'].to(dev).float()
++                if use_calib:
++                    hi_mask = cphi >= hi_phi
++                    conf_all = cphi
++                else:
++                    hi_mask = csc >= pthr
++                    conf_all = hi_mask.float()
++                if not bool(hi_mask.any()):
++                    continue
++                neg_idx = (~(bbox_weights_list[i][:, 0] > 0)).nonzero(
++                    as_tuple=False).squeeze(1)
++                if neg_idx.numel() == 0:
++                    continue
++                hi_global_idx = hi_mask.nonzero(as_tuple=False).squeeze(1)
++                hi_boxes_px = cb[hi_mask]
++                hi_labels = cl[hi_mask]
++                hi_phi_vals = conf_all[hi_mask]
++                hi_scores = csc[hi_mask]
++                n_hi = int(hi_boxes_px.size(0))
++                ih, iw = batch_img_metas[i]['img_shape'][:2]
++                ih, iw = float(ih), float(iw)
++                factor_i = torch.tensor(
++                    [iw, ih, iw, ih], dtype=torch.float32, device=dev)
++                matched_q = []
++                matched_m = []
++                order = torch.argsort(
++                    hi_phi_vals * 10.0 + hi_scores, descending=True)
++                neg_pred_px_det = (
++                    bbox_cxcywh_to_xyxy(
++                        raw_bbox_preds[i, neg_idx].detach().float())
++                    * factor_i)
++                ious = bbox_overlaps(neg_pred_px_det, hi_boxes_px)
++                neg_probs_tok = (
++                    raw_cls_scores[i, neg_idx, :cw].detach().float().sigmoid())
++                used_neg = torch.zeros(
++                    (neg_idx.numel(),), dtype=torch.bool, device=dev)
++                for m in order.tolist():
++                    c_m = int(hi_labels[m])
++                    if c_m < 0 or c_m >= nC:
++                        continue
++                    t_mask = tok_mask_c[c_m]
++                    if not bool(t_mask.any()):
++                        continue
++                    p_qc = neg_probs_tok[:, t_mask].amax(dim=-1)
++                    iou_qm = ious[:, m]
++                    cand_ok = (iou_qm >= match_iou) & (~used_neg)
++                    if not bool(cand_ok.any()):
++                        continue
++                    score_qm = torch.where(
++                        cand_ok, iou_qm + 0.5 * p_qc,
++                        iou_qm.new_full(iou_qm.shape, -1.0))
++                    best_val, best_local = score_qm.max(dim=0)
++                    if float(best_val) < 0.0:
++                        continue
++                    used_neg[best_local] = True
++                    matched_q.append(int(neg_idx[best_local]))
++                    matched_m.append(int(m))
++                results[i] = dict(
++                    n_hi=n_hi,
++                    cw=cw,
++                    factor_i=factor_i,
++                    tok_mask_c=tok_mask_c,
++                    hi_global_idx=hi_global_idx,
++                    hi_boxes_px=hi_boxes_px,
++                    hi_labels=hi_labels,
++                    hi_phi_vals=hi_phi_vals,
++                    hi_scores=hi_scores,
++                    matched_q=matched_q,
++                    matched_m=matched_m)
++        return results
++
++    def _qtcd_loss_mod3(self, layer_id, raw_cls_scores, raw_bbox_preds,
++                        bbox_weights_list, batch_img_metas, num_total_pos,
++                        mod3_matches=None):
++        '''Module 3: GT-conflict-filtered latent box anchoring + one-sided logit
++        floor strictly on unmatched queries (neg_inds) of decoder layers.'''
++        l_box_w = float(getattr(self, 'qtcd_lambda_box', 0.50))
++        l_flr_w = float(getattr(self, 'qtcd_lambda_floor', 0.25))
++        if l_box_w <= 0.0 and l_flr_w <= 0.0:
++            return
++        # anchor must avoid raw_cls_scores: padded positions are non-finite
++        zero_anchor = raw_bbox_preds.float().mean() * 0.0
++        if l_box_w > 0.0:
++            self._qtcd_box_losses[layer_id] = zero_anchor
++        if l_flr_w > 0.0:
++            self._qtcd_floor_losses[layer_id] = zero_anchor
++        cms = getattr(self, '_qtcd_class_maps', None)
++        priors = getattr(self, '_qtcd_batch_priors', None)
++        if cms is None or priors is None:
++            return
++        bs = raw_cls_scores.size(0)
++        dev = raw_cls_scores.device
++        use_calib = bool(getattr(self, 'qtcd_enable_calib', True))
++        cal_tau = float(getattr(self, 'qtcd_cal_floor_tau', 0.0))
++        denom = max(float(num_total_pos), 1.0)
++        box_terms = []
++        flr_terms = []
++        n_matches_tot = 0
++        n_hi_tot = 0
++        with autocast(enabled=False):
++            if mod3_matches is None:
++                mod3_matches = self._qtcd_match_mod3(
++                    raw_cls_scores, raw_bbox_preds,
++                    bbox_weights_list, batch_img_metas)
++            if mod3_matches is None:
++                return
++            for i in range(bs):
++                m_info = mod3_matches[i] if i < len(mod3_matches) else None
++                if m_info is None:
++                    continue
++                n_hi_tot += int(m_info['n_hi'])
++                matched_q = m_info['matched_q']
++                matched_m = m_info['matched_m']
++                if not matched_q:
++                    continue
++                n_matches_tot += len(matched_q)
++                cw = m_info['cw']
++                factor_i = m_info['factor_i']
++                tok_mask_c = m_info['tok_mask_c']
++                hi_boxes_px = m_info['hi_boxes_px']
++                hi_labels = m_info['hi_labels']
++                hi_phi_vals = m_info['hi_phi_vals']
++                hi_scores = m_info['hi_scores']
++                q_idx = torch.tensor(matched_q, dtype=torch.long, device=dev)
++                m_idx = torch.tensor(matched_m, dtype=torch.long, device=dev)
++                phi_sel = hi_phi_vals[m_idx].float()
++                if l_box_w > 0.0:
++                    pred_norm = raw_bbox_preds[i, q_idx].float()
++                    tgt_px = hi_boxes_px[m_idx].float()
++                    tgt_norm = bbox_xyxy_to_cxcywh(tgt_px / factor_i)
++                    l1_term = (pred_norm - tgt_norm).abs().sum(dim=-1)
++                    pred_px = bbox_cxcywh_to_xyxy(pred_norm) * factor_i
++                    giou_term = 1.0 - bbox_overlaps(
++                        pred_px, tgt_px, mode='giou', is_aligned=True)
++                    box_terms.append((phi_sel * (l1_term + giou_term)).sum())
++                if l_flr_w > 0.0:
++                    for k_idx in range(len(matched_q)):
++                        q_g = matched_q[k_idx]
++                        m_g = matched_m[k_idx]
++                        c_m = int(hi_labels[m_g])
++                        t_mask = tok_mask_c[c_m]
++                        s_raw = hi_scores[m_g].float()
++                        if use_calib and cal_tau > 0.0:
++                            s_eff = torch.maximum(
++                                s_raw, cal_tau * hi_phi_vals[m_g].float())
++                        else:
++                            s_eff = s_raw
++                        s_m = s_eff.clamp(1e-4, 1.0 - 1e-4)
++                        z0_m = torch.logit(s_m)
++                        z_theta = raw_cls_scores[i, q_g, :cw][t_mask].float()
++                        hinge_sq = F.relu(z0_m - z_theta).pow(2).mean()
++                        flr_terms.append(hi_phi_vals[m_g].float() * hinge_sq)
++            if l_box_w > 0.0 and box_terms:
++                self._qtcd_box_losses[layer_id] = (
++                    zero_anchor + (l_box_w / denom) * torch.stack(box_terms).sum())
++            if l_flr_w > 0.0 and flr_terms:
++                self._qtcd_floor_losses[layer_id] = (
++                    zero_anchor + (l_flr_w / denom) * torch.stack(flr_terms).sum())
++        self._qtcd_mod3_stats[layer_id] = dict(
++            n_hi=n_hi_tot, n_matches=n_matches_tot)
++
+     def loss_by_feat_single(self, cls_scores: Tensor, bbox_preds: Tensor,
+                             batch_gt_instances: InstanceList,
+                             batch_img_metas: List[dict]) -> Tuple[Tensor]:
+@@ -1517,6 +2221,8 @@ class LAEDINOHead(DINOHead):
+         # path or be mislabeled as a different decoder layer.
+         layer_id = self._loss_single_index
+         self._loss_single_index += 1
++        _qtcd_raw_cls = cls_scores
++        _qtcd_raw_box = bbox_preds
+         num_imgs = cls_scores.size(0)
+         cls_scores_list = [cls_scores[i] for i in range(num_imgs)]
+         bbox_preds_list = [bbox_preds[i] for i in range(num_imgs)]
+@@ -1532,6 +2238,66 @@ class LAEDINOHead(DINOHead):
+         bbox_targets = torch.cat(bbox_targets_list, 0)
+         bbox_weights = torch.cat(bbox_weights_list, 0)
+ 
++        # ---- IoU-aware classification target ------------------------------
++        # Per-query quality for *this* layer, in pixel space (the factors use
++        # img_w / img_h, so the non-square random-crop branch stays correct).
++        # Negatives have bbox_weights == 0 and therefore quality 1.0, which
++        # leaves their target at 0 after the multiplication further down.
++        quality = None
++        pos_quality_sum = None
++        if self.iou_aware_cls_tau > 0:
++            with torch.no_grad():
++                factors_single = []
++                for img_meta in batch_img_metas:
++                    img_h, img_w = img_meta['img_shape'][:2]
++                    factors_single.append(
++                        bbox_preds.new_tensor([img_w, img_h, img_w, img_h]))
++                factor_all = torch.stack(factors_single, 0)[:, None, :].expand(
++                    -1, bbox_preds.size(1), -1).reshape(-1, 4)
++                pred_px = bbox_cxcywh_to_xyxy(
++                    bbox_preds.reshape(-1, 4) * factor_all).clamp_min(0.0)
++                tgt_px = bbox_cxcywh_to_xyxy(bbox_targets * factor_all)
++                pos = bbox_weights.sum(-1) > 0
++                q = bbox_preds.new_ones(bbox_weights.size(0))
++                if bool(pos.any()):
++                    ious = bbox_overlaps(
++                        pred_px[pos], tgt_px[pos], is_aligned=True)
++                    q[pos] = ious.clamp(0.0, 1.0).pow(self.iou_aware_cls_tau)
++                    pos_quality_sum = q[pos].sum()
++                quality = q.clamp_min(
++                    self.iou_aware_min_quality).view(num_imgs, -1)
++
++        if self.rank_loss_weight > 0 and self.training:
++            # scores stay attached to the graph; only the geometry is
++            # detached, because it is a function of the targets
++            _q_scores = cls_scores.max(-1).values.reshape(-1)
++            with torch.no_grad():
++                _pos = bbox_weights.sum(-1) > 0
++                if bool(_pos.any()):
++                    _facs = []
++                    for _meta in batch_img_metas:
++                        _ih, _iw = _meta['img_shape'][:2]
++                        _facs.append(
++                            bbox_preds.new_tensor([_iw, _ih, _iw, _ih]))
++                    _fall = torch.stack(_facs, 0)[:, None, :].expand(
++                        -1, bbox_preds.size(1), -1).reshape(-1, 4)
++                    _ppx = bbox_cxcywh_to_xyxy(
++                        bbox_preds.reshape(-1, 4) * _fall).clamp_min(0.0)
++                    _tpx = bbox_cxcywh_to_xyxy(bbox_targets * _fall)
++                    _ious = bbox_overlaps(
++                        _ppx[_pos], _tpx[_pos], is_aligned=True)
++                    _img = torch.arange(
++                        num_imgs,
++                        device=cls_scores.device).repeat_interleave(
++                            cls_scores.size(1))[_pos]
++                    _keys = [
++                        group_key(int(_i), 0, _b)
++                        for _i, _b in zip(_img.tolist(),
++                                          bbox_targets[_pos].tolist())
++                    ]
++                    accumulate(self._rank_store, _q_scores[_pos], _ious,
++                               _keys)
++
+         residual = None
+         base_logits = None
+         if self._instance_margin_index < len(self._instance_residuals):
+@@ -1567,9 +2333,63 @@ class LAEDINOHead(DINOHead):
+         cls_scores = torch.masked_select(cls_scores, text_mask).contiguous()
+ 
+         labels = torch.masked_select(labels, text_mask)
++        _qtcd_pos_tok = labels > 0
++        if quality is not None:
++            # broadcast the per-query quality over the class tokens and mask
++            # it exactly like the target, then turn 1.0 into iou ** tau
++            quality_tokens = quality[..., None].expand(
++                -1, -1, text_mask.size(-1))
++            labels = labels * torch.masked_select(quality_tokens, text_mask)
+         label_weights = label_weights[...,
+                                       None].repeat(1, 1, text_mask.size(-1))
++        _qtcd_mod3_active = (
++            getattr(self, 'qtcd_mode', 'none') == 'qtcd'
++            and bool(getattr(self, 'qtcd_enable_mod3', True))
++            and layer_id < int(getattr(self, '_qtcd_num_dec_layers', 0))
++            and (float(getattr(self, 'qtcd_lambda_box', 0.50)) > 0.0
++                 or float(getattr(self, 'qtcd_lambda_floor', 0.25)) > 0.0))
++        _qtcd_mod3_matches = None
++        if (_qtcd_mod3_active
++                and bool(getattr(self, 'qtcd_mod3_1to1', False))):
++            _qtcd_mod3_matches = self._qtcd_match_mod3(
++                _qtcd_raw_cls, _qtcd_raw_box,
++                bbox_weights_list, batch_img_metas)
++        _qtcd_gate3d = None
++        if getattr(self, 'qtcd_mode', 'none') in ('qtcd', 'ignore_region'):
++            try:
++                from mmdet.structures.bbox import get_box_tensor
++                _qtcd_gt_boxes = [get_box_tensor(g.bboxes)
++                                  for g in batch_gt_instances]
++            except Exception:
++                _qtcd_gt_boxes = None
++            _qt = self._qtcd_build_gate(
++                labels, label_weights, text_mask, bbox_preds,
++                bbox_weights_list, batch_img_metas,
++                bbox_targets_list, _qtcd_gt_boxes,
++                mod3_matches=_qtcd_mod3_matches)
++            _qtcd_gate3d = _qt
++        # SUP-AF: drop the classification weight on unknown-class tokens.
++        _supaf_tok = getattr(self, '_supaf_ignore_tokens', None)
++        if _supaf_tok is not None and _supaf_tok.shape[0] == label_weights.shape[0]:
++            label_weights = label_weights * _supaf_tok[:, None, :].to(
++                label_weights.dtype)
+         label_weights = torch.masked_select(label_weights, text_mask)
++        if _qtcd_gate3d is not None:
++            _g = torch.masked_select(_qtcd_gate3d, text_mask)
++            _g = torch.where(_qtcd_pos_tok, torch.ones_like(_g), _g)
++            with torch.no_grad():
++                _pgmin = (float(_g[_qtcd_pos_tok].min())
++                          if bool(_qtcd_pos_tok.any()) else 1.0)
++                if isinstance(getattr(self, '_qtcd_gate_stats', None), dict):
++                    self._qtcd_gate_stats['pos_gmin'] = _pgmin
++                if not getattr(self, '_qtcd_pos_logged', False):
++                    self._qtcd_pos_logged = True
++                    print('[QTCD] pos_gmin=%.6f (must be 1.0)' % _pgmin,
++                          flush=True)
++            label_weights = label_weights * _g.to(label_weights.dtype)
++            label_weights = torch.where(_qtcd_pos_tok,
++                                        torch.ones_like(label_weights),
++                                        label_weights)
+ 
+         # classification loss
+         # construct weighted avg_factor to match with the official DETR repo
+@@ -1580,9 +2400,28 @@ class LAEDINOHead(DINOHead):
+                 cls_scores.new_tensor([cls_avg_factor]))
+         cls_avg_factor = max(cls_avg_factor, 1)
+ 
++        if quality is not None and self.iou_aware_cls_norm == 'gfl':
++            # GFL normalises by the sum of the quality targets, so the
++            # classification loss keeps the magnitude it had with binary
++            # targets; normalising by num_total_pos would silently shrink it
++            # by a factor of mean(quality) and confound the ablation.
++            if pos_quality_sum is None:
++                pos_quality_sum = cls_scores.new_tensor(1.0)
++            if self.sync_cls_avg_factor:
++                pos_quality_sum = reduce_mean(pos_quality_sum)
++            cls_avg_factor = pos_quality_sum.clamp_min(1.0)
++
+         if isinstance(self.loss_cls, QualityFocalLoss):
+-            raise NotImplementedError(
+-                'QualityFocalLoss for GroundingDINOHead is not supported yet.')
++            # QFL takes (soft target, binary weight); the stock GroundingDINO
++            # path raised NotImplementedError because it only ever had a
++            # binary target and a single weight tensor.
++            if quality is not None:
++                qfl_target = labels
++            else:
++                qfl_target = (labels > 0).to(cls_scores.dtype)
++            qfl_weight = (labels > 0).to(cls_scores.dtype)
++            loss_cls = self.loss_cls(
++                cls_scores, qfl_target, qfl_weight, avg_factor=cls_avg_factor)
+         else:
+             loss_cls = self.loss_cls(
+                 cls_scores, labels, label_weights, avg_factor=cls_avg_factor)
+@@ -1592,6 +2431,12 @@ class LAEDINOHead(DINOHead):
+         num_total_pos = loss_cls.new_tensor([num_total_pos])
+         num_total_pos = torch.clamp(reduce_mean(num_total_pos), min=1).item()
+ 
++        if _qtcd_mod3_active:
++            self._qtcd_loss_mod3(
++                layer_id, _qtcd_raw_cls, _qtcd_raw_box,
++                bbox_weights_list, batch_img_metas, num_total_pos,
++                mod3_matches=_qtcd_mod3_matches)
++
+         # construct factors used for rescale bboxes
+         factors = []
+         area_scales = []
+@@ -1694,6 +2539,37 @@ class LAEDINOHead(DINOHead):
+                 layer_id in self.nwd_decoder_layers):
+             self._nwd_losses[layer_id] = self._small_object_nwd_loss(
+                 bbox_preds, bbox_targets, bbox_weights, factors, area_scales)
++        if (self.high_iou_box_residual is not None and
++                layer_id == self.num_pred_layer - 1):
++            record = self._high_iou_box_record
++            if record is None:
++                raise RuntimeError(
++                    'high IoU residual module did not produce a final record')
++            residual = record['residual'].reshape(-1, 4)
++            native_boxes = record['native_boxes'].reshape(-1, 4)
++            expected = bbox_targets.shape[0]
++            if residual.shape[0] != expected:
++                raise RuntimeError(
++                    'high IoU residual query count does not match targets')
++            self._high_iou_box_loss, self._high_iou_box_metrics = \
++                matched_high_iou_residual_loss(
++                    residual=residual,
++                    native_boxes=native_boxes,
++                    target_boxes=bbox_targets,
++                    bbox_weights=bbox_weights,
++                    min_weight=self.high_iou_box_residual_min_weight,
++                    focus_iou=self.high_iou_box_residual_focus_iou,
++                    beta=self.high_iou_box_residual_beta,
++                    unmatched_weight=(
++                        self.high_iou_box_residual_unmatched_weight))
++        if self.use_dfine_reg and layer_id < self.num_pred_layer - 1:
++            self._dfine_targets.append(
++                (bbox_targets.detach(), bbox_weights.detach(),
++                 bbox_preds.detach()))
++        if self.use_dfine_residual and layer_id < self.num_pred_layer - 1:
++            self._dfine_targets.append(
++                (bbox_targets.detach(), bbox_weights.detach(),
++                 bbox_preds.detach(), self._dfine_base_deltas.get(layer_id)))
+         return loss_cls, loss_bbox, loss_iou
+ 
+     def _iou_quality_loss(self, quality_logits: Tensor, bbox_preds: Tensor,
+@@ -1975,7 +2851,25 @@ class LAEDINOHead(DINOHead):
+         labels = torch.masked_select(labels, text_mask)
+         label_weights = label_weights[...,
+                                       None].repeat(1, 1, text_mask.size(-1))
++        _qtcd_dn_gate3d = None
++        if (getattr(self, 'qtcd_mode', 'none') == 'qtcd'
++                and bool(getattr(self, 'qtcd_enable_mod1', True))
++                and dn_cls_scores.size(1) > 0):
++            _qtcd_dn_gate3d = self._qtcd_build_dn_gate(
++                label_weights, dn_bbox_preds, batch_img_metas)
++        # SUP-AF: drop the classification weight on unknown-class tokens.
++        _supaf_tok = getattr(self, '_supaf_ignore_tokens', None)
++        if _supaf_tok is not None and _supaf_tok.shape[0] == label_weights.shape[0]:
++            label_weights = label_weights * _supaf_tok[:, None, :].to(
++                label_weights.dtype)
+         label_weights = torch.masked_select(label_weights, text_mask)
++        if _qtcd_dn_gate3d is not None:
++            _dg = torch.masked_select(_qtcd_dn_gate3d, text_mask)
++            _dg = torch.where(labels > 0, torch.ones_like(_dg), _dg)
++            label_weights = label_weights * _dg.to(label_weights.dtype)
++            label_weights = torch.where(labels > 0,
++                                        torch.ones_like(label_weights),
++                                        label_weights)
+         # =======================
+ 
+         # classification loss
+diff --git a/mmdetection_lae/mmdet/models/detectors/__init__.py b/mmdetection_lae/mmdet/models/detectors/__init__.py
+index 8d8c4e9..868ad3b 100644
+--- a/mmdetection_lae/mmdet/models/detectors/__init__.py
++++ b/mmdetection_lae/mmdet/models/detectors/__init__.py
+@@ -27,6 +27,7 @@ from .glip import GLIP
+ from .grid_rcnn import GridRCNN
+ from .grounding_dino import GroundingDINO
+ from .lae_dino import LAEDINO
++from .lae_dino_lora import LAEDINOLoRA
+ from .mv_regiontext_dino import MVRegionTextDINO
+ from .htc import HybridTaskCascade
+ from .kd_one_stage import KnowledgeDistillationSingleStageDetector
+@@ -73,5 +74,5 @@ __all__ = [
+     'MaskFormer', 'DDOD', 'Mask2Former', 'SemiBaseDetector', 'SoftTeacher',
+     'RTMDet', 'Detectron2Wrapper', 'CrowdDet', 'CondInst', 'BoxInst',
+     'DetectionTransformer', 'ConditionalDETR', 'DINO', 'DABDETR', 'GLIP',
+-    'DDQDETR', 'GroundingDINO','LAEDINO', 'MVRegionTextDINO'
++    'DDQDETR', 'GroundingDINO','LAEDINO', 'LAEDINOLoRA', 'MVRegionTextDINO'
+ ]
+diff --git a/mmdetection_lae/mmdet/models/detectors/lae_dino.py b/mmdetection_lae/mmdet/models/detectors/lae_dino.py
+index e70b202..8696865 100644
+--- a/mmdetection_lae/mmdet/models/detectors/lae_dino.py
++++ b/mmdetection_lae/mmdet/models/detectors/lae_dino.py
+@@ -25,8 +25,14 @@ from mmdet.utils import ConfigType
+ from ..layers import (ContextFeatureAdapter, ProposalContextRingRefiner,
+                       DensitySemanticMemoryAttention,
+                       DualUncertaintyFGBGPrompt,
+-                      SemanticContextRegionMining, SinePositionalEncoding)
++                      P2DeformableRingRefiner, P2ScaleRingRefiner,
++                      SemanticContextRegionMining,
++                      SinePositionalEncoding,
++                      align_hf_to_encoder, haar_detail_energy,
++                      hf_protected_topk, normalize_hf_evidence)
+ from ..layers.hfpm_diagnostics import HFPME1Diagnostics
++from ..layers.hf_evidence import (EVIDENCE_MODES, fixed_evidence_energy,
++    shuffle_evidence, level_prior_evidence, proposal_set_diagnostics)
+ from ..layers.transformer.grounding_dino_layers import (
+     GroundingDinoTransformerDecoder, GroundingDinoTransformerEncoder, MetaGroundingDinoTransformerEncoder)
+ from ..utils.density_guided_query_allocation import (
+@@ -92,7 +98,10 @@ class LAEDINO(DINO):
+                  visgt_pre_encoder_num_layers=None,
+                  visgt_residual_scale=1.0,
+                  visgt_alignment_loss_weight=10.0,
++                 use_visgt=True,
+                  highres_value_branch=None,
++                 p2_scale_ring_refiner=None,
++                 train_p2_scale_ring_only=False,
+                  train_instance_aware_only=False,
+                  train_instance_aware_partial=False,
+                  train_feature_lora_only=False,
+@@ -100,6 +109,9 @@ class LAEDINO(DINO):
+                  train_candidate_box_refiner_only=False,
+                  train_nwd_only=False,
+                  train_decoder_regression_only=False,
++                 train_high_iou_box_residual_only=False,
++                 train_dfine_residual_only=False,
++                 train_b2_roi_refiner_only=False,
+                  decoder_regression_layers=(4, 5),
+                  train_iou_quality_only=False,
+                  train_dca_only=False,
+@@ -127,6 +139,7 @@ class LAEDINO(DINO):
+                  train_parallel_adapters_only=False,
+                  instance_aware_partial_decoder_layers=2,
+                  proposal_diagnostic=None,
++                 hfpm=None,
+                  query_quality_predictor=None,
+                  query_quality_loss_weight=1.0,
+                  query_quality_rank_weight=1.0,
+@@ -155,7 +168,27 @@ class LAEDINO(DINO):
+         if self.visgt_alignment_loss_weight < 0:
+             raise ValueError(
+                 'visgt_alignment_loss_weight must be non-negative')
++        # ``use_visgt=False`` removes the *native* VisGT path: the visual
++        # pre-encoder is not built, the visually-guided text residual is never
++        # added, and the VisGT alignment loss is switched off.  The text
++        # features then come straight from ``text_feat_map(bert(...))``.
++        # Extra VisGT forks (bidirectional / region-guided / S2PR) are
++        # incompatible with it because they all consume VisGT visual memory.
++        self.use_visgt = bool(use_visgt)
++        if not self.use_visgt:
++            if bidirectional_visgt is not None:
++                raise ValueError(
++                    'use_visgt=False is incompatible with bidirectional VisGT')
++            if region_guided_visgt is not None:
++                raise ValueError(
++                    'use_visgt=False is incompatible with region-guided VisGT')
++            if s2pr is not None:
++                raise ValueError('use_visgt=False is incompatible with S2PR')
++            self.visgt_alignment_loss_weight = 0.0
+         self.highres_value_branch_cfg = highres_value_branch
++        self.p2_scale_ring_refiner_cfg = copy.deepcopy(
++            p2_scale_ring_refiner)
++        self.train_p2_scale_ring_only = bool(train_p2_scale_ring_only)
+         self._special_tokens = '. '
+         self.use_autocast = use_autocast
+         self.train_highres_value_only = bool(train_highres_value_only)
+@@ -170,6 +203,10 @@ class LAEDINO(DINO):
+         self.train_nwd_only = bool(train_nwd_only)
+         self.train_decoder_regression_only = bool(
+             train_decoder_regression_only)
++        self.train_high_iou_box_residual_only = bool(
++            train_high_iou_box_residual_only)
++        self.train_dfine_residual_only = bool(train_dfine_residual_only)
++        self.train_b2_roi_refiner_only = bool(train_b2_roi_refiner_only)
+         self.decoder_regression_layers = tuple(
+             sorted({int(layer_id) for layer_id in decoder_regression_layers}))
+         self.train_iou_quality_only = bool(train_iou_quality_only)
+@@ -220,6 +257,17 @@ class LAEDINO(DINO):
+         self.train_parallel_adapters_only = bool(
+             train_parallel_adapters_only)
+         self.proposal_diagnostic_cfg = proposal_diagnostic
++        self.hfpm_cfg = copy.deepcopy(hfpm) or dict(enabled=False)
++        self.hfpm_enabled = bool(self.hfpm_cfg.get('enabled', False))
++        self.hfpm_evidence = self.hfpm_cfg.get('evidence', 'haar')
++        if self.hfpm_evidence not in EVIDENCE_MODES:
++            raise ValueError('Unknown HFPM evidence mode: ' + self.hfpm_evidence)
++        self.hfpm_rank_strength = float(
++            self.hfpm_cfg.get('rank_strength', 0.0))
++        self.hfpm_evidence_clip = float(
++            self.hfpm_cfg.get('evidence_clip', 0.5))
++        if self.hfpm_rank_strength < 0 or self.hfpm_evidence_clip <= 0:
++            raise ValueError('invalid HFPM ranking strength or evidence clip')
+         # HFPM E1 diagnostics
+         self.hfpm_e1_diagnostics = None
+         if proposal_diagnostic and proposal_diagnostic.get('enable_hfpm_e1', False):
+@@ -319,9 +367,13 @@ class LAEDINO(DINO):
+             self.train_instance_aware_partial,
+             self.train_feature_lora_only,
+             self.train_highres_value_only,
++            self.train_p2_scale_ring_only,
+             self.train_candidate_box_refiner_only,
+             self.train_nwd_only,
+             self.train_decoder_regression_only,
++            self.train_high_iou_box_residual_only,
++            self.train_dfine_residual_only,
++            self.train_b2_roi_refiner_only,
+             self.train_iou_quality_only,
+             self.train_dca_only,
+             self.train_query_quality_only,
+@@ -361,12 +413,20 @@ class LAEDINO(DINO):
+             self._freeze_for_feature_lora_training()
+         elif self.train_highres_value_only:
+             self._freeze_for_highres_value_training()
++        elif self.train_p2_scale_ring_only:
++            self._freeze_for_p2_scale_ring_training()
+         elif self.train_candidate_box_refiner_only:
+             self._freeze_for_candidate_box_refiner_training()
+         elif self.train_nwd_only:
+             self._freeze_for_nwd_training()
+         elif self.train_decoder_regression_only:
+             self._freeze_for_decoder_regression_training()
++        elif self.train_high_iou_box_residual_only:
++            self._freeze_for_high_iou_box_residual_training()
++        elif self.train_dfine_residual_only:
++            self._freeze_for_dfine_residual_training()
++        elif self.train_b2_roi_refiner_only:
++            self._freeze_for_b2_roi_refiner_training()
+         elif self.train_iou_quality_only:
+             self._freeze_for_iou_quality_training()
+         elif self.train_dca_only:
+@@ -514,6 +574,21 @@ class LAEDINO(DINO):
+         branch.requires_grad_(True)
+         norm0.requires_grad_(True)
+ 
++    def _freeze_for_p2_scale_ring_training(self) -> None:
++        """Freeze the baseline and train the P2 query refinement branch."""
++        refiner = self.p2_scale_ring_refiner
++        if refiner is None:
++            raise ValueError(
++                'train_p2_scale_ring_only requires p2_scale_ring_refiner')
++        norm0 = getattr(self.backbone, 'norm0', None)
++        if norm0 is None:
++            raise ValueError(
++                'P2 scale-ring training requires backbone.out_indices to '
++                'include stage 0 (norm0)')
++        self.requires_grad_(False)
++        refiner.requires_grad_(True)
++        norm0.requires_grad_(True)
++
+     def _freeze_for_candidate_box_refiner_training(self) -> None:
+         """Freeze K2 and expose only the candidate box refiner."""
+         refiner = getattr(self.bbox_head, 'candidate_box_refiner', None)
+@@ -560,6 +635,38 @@ class LAEDINO(DINO):
+         for layer_id in layers:
+             reg_branches[layer_id].requires_grad_(True)
+ 
++    def _freeze_for_high_iou_box_residual_training(self) -> None:
++        """Freeze the detector and expose only the final box residual."""
++        residual = getattr(
++            self.bbox_head, 'high_iou_box_residual', None)
++        if residual is None:
++            raise ValueError(
++                'train_high_iou_box_residual_only requires '
++                'bbox_head.high_iou_box_residual')
++        self.requires_grad_(False)
++        residual.requires_grad_(True)
++
++    def _freeze_for_dfine_residual_training(self) -> None:
++        """Freeze the detector and expose only the distribution residual."""
++        residual = getattr(
++            self.bbox_head, 'dfine_residual_branches', None)
++        if residual is None:
++            raise ValueError(
++                'train_dfine_residual_only requires '
++                'bbox_head.dfine_residual_branches')
++        self.requires_grad_(False)
++        residual.requires_grad_(True)
++
++    def _freeze_for_b2_roi_refiner_training(self) -> None:
++        """Freeze the detector and expose only the B2 RoI refiner."""
++        refiner = getattr(self.bbox_head, 'b2_roi_refiner', None)
++        if refiner is None:
++            raise ValueError(
++                'train_b2_roi_refiner_only requires '
++                'bbox_head.b2_roi_refiner')
++        self.requires_grad_(False)
++        refiner.requires_grad_(True)
++
+     def _freeze_for_iou_quality_training(self) -> None:
+         """Freeze K2 and expose only the IoU-quality calibration head."""
+         quality_head = getattr(self.bbox_head, 'iou_quality_head', None)
+@@ -793,7 +900,8 @@ class LAEDINO(DINO):
+                     pre_encoder_cfg['num_cp'],
+                     self.visgt_pre_encoder_num_layers)
+         self.pre_encoder = (MetaGroundingDinoTransformerEncoder(
+-            **pre_encoder_cfg) if self.s2pr_cfg is None else None)
++            **pre_encoder_cfg) if (self.s2pr_cfg is None and self.use_visgt)
++            else None)
+         self.s2pr = (MODELS.build(self.s2pr_cfg)
+                      if self.s2pr_cfg is not None else None)
+         self.encoder = GroundingDinoTransformerEncoder(**self.encoder)
+@@ -825,6 +933,9 @@ class LAEDINO(DINO):
+         self.highres_value_branch = (
+             MODELS.build(self.highres_value_branch_cfg)
+             if self.highres_value_branch_cfg is not None else None)
++        self.p2_scale_ring_refiner = (
++            MODELS.build(self.p2_scale_ring_refiner_cfg)
++            if self.p2_scale_ring_refiner_cfg is not None else None)
+         self.semantic_context_prior = (
+             MODELS.build(self.semantic_context_prior_cfg)
+             if self.semantic_context_prior_cfg is not None else None)
+@@ -962,11 +1073,14 @@ class LAEDINO(DINO):
+         Top-K selection unchanged when the optional branch is enabled.
+         """
+         backbone_feats = self.backbone(batch_inputs)
+-        if self.highres_value_branch is not None:
++        b2_enabled = getattr(
++            self.bbox_head, 'b2_roi_refiner', None) is not None
++        if (self.highres_value_branch is not None or
++                self.p2_scale_ring_refiner is not None or b2_enabled):
+             if len(backbone_feats) < 4:
+                 raise ValueError(
+-                    'highres_value_branch requires backbone outputs for '
+-                    'C2-C5; set backbone.out_indices to include 0')
++                    'stage-0 branches require backbone outputs for C2-C5; '
++                    'set backbone.out_indices to include 0')
+             self._last_highres_source = backbone_feats[0]
+             neck_inputs = backbone_feats[1:]
+         else:
+@@ -974,8 +1088,45 @@ class LAEDINO(DINO):
+             neck_inputs = backbone_feats
+         if self.with_neck:
+             neck_inputs = self.neck(neck_inputs)
++        if b2_enabled:
++            if self._last_highres_source is None:
++                raise RuntimeError('B2 refiner did not receive stage0 feature')
++            self.bbox_head._b2_hr_feature = self._last_highres_source
+         return neck_inputs
+ 
++    def extract_feat_with_hf(self, batch_inputs: Tensor,
++                             batch_data_samples: OptSampleList):
++        """Extract native neck features plus an explicit stage-0 HF map."""
++        backbone_feats = self.backbone(batch_inputs)
++        if len(backbone_feats) < 4:
++            raise ValueError(
++                'HFPM requires backbone.out_indices=(0,1,2,3)')
++        shallow = backbone_feats[0]
++        self._last_highres_source = (
++            shallow if self.p2_scale_ring_refiner is not None else None)
++        neck_feats = self.neck(backbone_feats[1:]) if self.with_neck else \
++            backbone_feats[1:]
++        energy = fixed_evidence_energy(shallow.detach(), self.hfpm_evidence)
++        input_height, input_width = batch_inputs.shape[-2:]
++        map_height, map_width = energy.shape[-2:]
++        rows = (torch.arange(map_height, device=energy.device) + 0.5) * (
++            input_height / map_height)
++        cols = (torch.arange(map_width, device=energy.device) + 0.5) * (
++            input_width / map_width)
++        masks = []
++        for sample in batch_data_samples:
++            image_height, image_width = sample.metainfo['img_shape'][:2]
++            masks.append((rows[:, None] < image_height) &
++                         (cols[None, :] < image_width))
++        valid_mask = torch.stack(masks, dim=0).unsqueeze(1)
++        hf_map = normalize_hf_evidence(energy, valid_mask)
++        if self.hfpm_evidence == 'shuffle':
++            hf_map = shuffle_evidence(
++                hf_map, valid_mask,
++                [s.metainfo['img_id'] for s in batch_data_samples],
++                self.hfpm_cfg.get('shuffle_seed', 123456))
++        return neck_feats, hf_map
++
+     def init_weights(self) -> None:
+         """Initialize weights for Transformer and other components."""
+         super().init_weights()
+@@ -1402,11 +1553,19 @@ class LAEDINO(DINO):
+         img_feats: Tuple[Tensor],
+         text_dict: Dict,
+         batch_data_samples: OptSampleList = None,
++        hf_map: Optional[Tensor] = None,
+     ) -> Tuple[Dict, Dict, Dict]:
+         encoder_inputs_dict, decoder_inputs_dict = self.pre_transformer(
+             img_feats, batch_data_samples)
+-
+-        if getattr(self, 's2pr', None) is not None:
++        hf_flat = (align_hf_to_encoder(
++            hf_map, encoder_inputs_dict['spatial_shapes'],
++            encoder_inputs_dict['feat_mask']) if hf_map is not None else None)
++        if hf_map is not None and self.hfpm_evidence == 'level_prior':
++            hf_flat = level_prior_evidence(
++                hf_map, encoder_inputs_dict['spatial_shapes'],
++                encoder_inputs_dict['feat_mask'])
++
++        if getattr(self, 's2pr', None) is not None or not self.use_visgt:
+             memory_text_by_vis = None
+             visgt_spatial_memory = None
+         else:
+@@ -1436,8 +1595,8 @@ class LAEDINO(DINO):
+             self.bidirectional_visgt is not None and
+             getattr(self.bidirectional_visgt,
+                     'replace_global_contrastive_loss', False))
+-        if (getattr(self, 's2pr', None) is None and self.training and
+-                not replace_global_contrastive and
++        if (getattr(self, 's2pr', None) is None and self.use_visgt and
++                self.training and not replace_global_contrastive and
+                 self.visgt_alignment_loss_weight > 0):
+             loss_visgt_ = self.get_contr_loss(
+                 memory_text_by_vis.mean(dim=1, keepdim=True),
+@@ -1462,6 +1621,8 @@ class LAEDINO(DINO):
+                 img_feats, encoder_inputs_dict['feat_mask'], text_dict,
+                 batch_data_samples)
+             auxiliary_losses.update(s2pr_losses)
++        elif not self.use_visgt:
++            unscaled_enhanced_text = text_dict['embedded']
+         elif self.bidirectional_visgt is None:
+             unscaled_enhanced_text = (
+                 memory_text_by_vis + text_dict['embedded'])
+@@ -1585,6 +1746,8 @@ class LAEDINO(DINO):
+ 
+         tmp_dec_in, head_inputs_dict = self.pre_decoder(
+             **encoder_outputs_dict,
++            hf_flat=hf_flat,
++            p2_source=self._last_highres_source,
+             batch_data_samples=batch_data_samples)
+         decoder_inputs_dict.update(tmp_dec_in)
+ 
+@@ -2369,6 +2532,7 @@ class LAEDINO(DINO):
+                                     topk_indices: Tensor,
+                                     batch_data_samples: Sequence,
+                                     candidate_valid_mask: Optional[Tensor],
++                                    native_topk_indices: Optional[Tensor] = None,
+                                     quality_scores: Optional[Tensor] = None,
+                                     candidate_features: Optional[Tensor] = None,
+                                     candidate_level_ids: Optional[Tensor] = None
+@@ -2442,9 +2606,12 @@ class LAEDINO(DINO):
+                     candidate_count, device=proposal_boxes.device)[valid],
+                 'encoder_top100': order[:limits[0]],
+                 'encoder_top300': order[:limits[1]],
++                'encoder_top600': order[:min(600, candidate_count)],
+                 'encoder_top900': order[:limits[2]],
+                 'encoder_selected_topk': topk_indices[image_index],
+             }
++            if native_topk_indices is not None:
++                stages['encoder_native_topk'] = native_topk_indices[image_index]
+             visual_query_count = self.scale_query_selector.visual_query_count
+             if self.scale_query_selector.mode in {
+                     'context_rescue', 'oracle_rescue'}:
+@@ -2455,6 +2622,13 @@ class LAEDINO(DINO):
+                 visual_query_count = self.num_queries
+             visual_core_indices = order[:min(visual_query_count, order.numel())]
+             visual_900_indices = order[:min(900, order.numel())]
++            # DIOR test loads annotations after Resize; map its GT to input space.
++            gt_boxes_original = gt_instances.bboxes
++            factor = gt_boxes_original.new_tensor(
++                sample.metainfo.get('scale_factor', (1., 1.))).flatten()
++            if factor.numel() < 2:
++                factor = factor.new_ones(2)
++            gt_boxes_input = gt_boxes_original * factor[:2].repeat(2)
+             record = dict(image_id=int(sample.metainfo.get('img_id',
+                                                             len(self.proposal_diagnostic_records))),
+                           stages={})
+@@ -2479,25 +2653,59 @@ class LAEDINO(DINO):
+                 stage_labels = labels[indices] if labels is not None else None
+                 record['stages'][name] = self._diagnostic_hits(
+                     proposal_boxes[indices], stage_labels,
+-                    gt_instances.bboxes, gt_instances.labels + 1,
++                    gt_boxes_input, gt_instances.labels + 1,
+                     sample.metainfo.get('img_shape'))
+             if bool(self.proposal_diagnostic_cfg.get('query_quality', False)):
+                 record['query_quality'] = {
+                     name: self._diagnostic_query_quality(
+                         proposal_boxes, stages[name], visual_ranks,
+-                        gt_instances.bboxes, sample.metainfo.get('img_shape'))
++                        gt_boxes_input, sample.metainfo.get('img_shape'))
+                     for name in ('encoder_top900', 'encoder_selected_topk')}
+             record['query_recall'] = {
+-                'encoder_selected_topk': self._diagnostic_query_recall(
+-                    proposal_boxes[stages['encoder_selected_topk']],
+-                    gt_instances.bboxes, gt_instances.labels + 1,
+-                    sample.metainfo.get('img_shape'))}
++                name: self._diagnostic_query_recall(
++                    proposal_boxes[indices], gt_boxes_input,
++                    gt_instances.labels + 1,
++                    sample.metainfo.get('img_shape'))
++                for name, indices in (
++                    ('encoder_all', stages['encoder_all']),
++                    ('encoder_top300', stages['encoder_top300']),
++                    ('encoder_top600', stages['encoder_top600']),
++                    ('encoder_top900', stages['encoder_top900']),
++                    ('encoder_native_topk', stages.get(
++                        'encoder_native_topk', topk_indices[image_index:image_index + 1][0])),
++                    ('encoder_selected_topk', stages['encoder_selected_topk']))
++            }
++            if native_topk_indices is not None:
++                record['hfpm_rescue_diagnostics'] = \
++                    self._diagnostic_rescue_delta(
++                        proposal_boxes,
++                        native_topk_indices[image_index],
++                        native_topk_indices[image_index],
++                        topk_indices[image_index],
++                        gt_boxes_input, gt_instances.labels + 1,
++                        sample.metainfo.get('img_shape'))
+             if self.scale_query_selector.mode in {
+                     'context_rescue', 'oracle_rescue'}:
+                 record['rescue_diagnostics'] = self._diagnostic_rescue_delta(
+                     proposal_boxes, visual_900_indices, visual_core_indices,
+-                    stages['encoder_selected_topk'], gt_instances.bboxes,
++                    stages['encoder_selected_topk'], gt_boxes_input,
+                     gt_instances.labels + 1, sample.metainfo.get('img_shape'))
++            if (native_topk_indices is not None and
++                    self.hfpm_cfg.get('detailed_diagnostics', False)):
++                xyxy = self._diagnostic_xyxy(proposal_boxes, sample.metainfo['img_shape'])
++                original_area = (gt_boxes_original[:, 2:] -
++                                 gt_boxes_original[:, :2]).clamp_min(0).prod(-1)
++                input_area = (gt_boxes_input[:, 2:] -
++                              gt_boxes_input[:, :2]).clamp_min(0).prod(-1)
++                record['hfpm_detail'] = proposal_set_diagnostics(
++                    self._diagnostic_box_iou(xyxy, gt_boxes_input), stages,
++                    native_topk_indices[image_index], topk_indices[image_index],
++                    input_area, original_area)
++                record['hfpm_detail']['selected_invalid'] = int(
++                    (~valid[topk_indices[image_index]]).sum())
++                record['hfpm_detail']['native_invalid'] = int(
++                    (~valid[native_topk_indices[image_index]]).sum())
++                record['hfpm_detail']['evidence'] = self.hfpm_evidence
+             self.proposal_diagnostic_records.append(record)
+ 
+     def _diagnostic_decoder_improvement(self, initial_boxes: Tensor,
+@@ -2596,6 +2804,13 @@ class LAEDINO(DINO):
+             if proposal_context_stats is not None:
+                 record['proposal_context_stats'] = dict(
+                     proposal_context_stats)
++            p2_ring_stats = getattr(self, '_last_p2_ring_stats', None)
++            if p2_ring_stats is not None:
++                record['p2_scale_ring_stats'] = {
++                    name: float(value[image_index].detach().float().cpu())
++                    if value.ndim else float(value.detach().float().cpu())
++                    for name, value in p2_ring_stats.items()
++                }
+             attention_stats = getattr(
+                 self, '_last_density_semantic_attention', None)
+             if attention_stats is not None:
+@@ -2686,6 +2901,9 @@ class LAEDINO(DINO):
+                             text_dict: Dict,
+                             img_feats: Tensor,
+                             return_spatial_memory: bool = False) -> Tuple:
++        if self.pre_encoder is None:
++            raise RuntimeError(
++                'VisGT pre-encoder is not built (use_visgt=False)')
+         return self.pre_encoder(
+             query=feat,
+             query_pos=feat_pos,
+@@ -2733,6 +2951,8 @@ class LAEDINO(DINO):
+         spatial_shapes: Tensor,
+         memory_text: Tensor,
+         text_token_mask: Tensor,
++        hf_flat: Optional[Tensor] = None,
++        p2_source: Optional[Tensor] = None,
+         batch_data_samples: OptSampleList = None,
+     ) -> Tuple[Dict]:
+         bs, _, c = memory.shape
+@@ -2803,16 +3023,48 @@ class LAEDINO(DINO):
+                 # ``None`` makes ``oracle_rescue`` fall back to native Top-K
+                 # rather than accidentally consuming training annotations.
+                 oracle_coverage = None
+-        topk_indices, selection_stats = self.scale_query_selector(
+-            enc_outputs_class, candidate_level_ids, self.num_queries,
+-            candidate_valid_mask=(None if memory_mask is None else
+-                                  ~memory_mask),
+-            visual_scores=visual_scores,
+-            context_scores=context_scores,
+-            context_lambdas=context_lambdas,
+-            quality_scores=query_quality_scores,
+-            oracle_coverage=oracle_coverage,
+-            exploration_ratio=self._e2_exploration_ratio)
++        candidate_valid_mask = (None if memory_mask is None else ~memory_mask)
++        if self.hfpm_enabled and self.hfpm_cfg.get('strict_proposals', False):
++            # gen_encoder_output_proposals writes inf for padding/invalid anchors.
++            candidate_valid_mask = torch.isfinite(output_proposals).all(-1)
++            candidate_valid_mask &= torch.isfinite(enc_outputs_coord_unact).all(-1)
++        native_topk_indices = None
++        hfpm_available = (self.hfpm_enabled and hf_flat is not None and
++                          self.scale_query_selector.mode == 'none')
++        if hfpm_available:
++            # Compare to the actual original selector, including original ordering.
++            native_scores = enc_outputs_class.max(dim=-1).values
++            native_topk_indices = native_scores.topk(
++                self.num_queries, dim=1).indices
++        hfpm_active = hfpm_available and self.hfpm_rank_strength > 0
++        if hfpm_active:
++            topk_indices, raw_rank_scores, ranking_scores = hf_protected_topk(
++                enc_outputs_class, hf_flat, self.num_queries,
++                candidate_valid_mask=candidate_valid_mask,
++                strength=self.hfpm_rank_strength,
++                evidence_clip=self.hfpm_evidence_clip)
++            score_delta = ranking_scores - raw_rank_scores
++            valid_for_stats = (candidate_valid_mask
++                               if candidate_valid_mask is not None else
++                               torch.ones_like(raw_rank_scores, dtype=torch.bool))
++            score_delta = score_delta.masked_fill(
++                ~valid_for_stats, 0.0)
++            selection_stats = dict(
++                hfpm_rank_strength=ranking_scores.new_full(
++                    (ranking_scores.shape[0],), self.hfpm_rank_strength),
++                hfpm_score_delta_mean=(
++                    score_delta.sum(dim=1) /
++                    valid_for_stats.sum(dim=1).clamp_min(1)))
++        else:
++            topk_indices, selection_stats = self.scale_query_selector(
++                enc_outputs_class, candidate_level_ids, self.num_queries,
++                candidate_valid_mask=candidate_valid_mask,
++                visual_scores=visual_scores,
++                context_scores=context_scores,
++                context_lambdas=context_lambdas,
++                quality_scores=query_quality_scores,
++                oracle_coverage=oracle_coverage,
++                exploration_ratio=self._e2_exploration_ratio)
+         self._last_density_query_allocation = None
+         if self._density_query_configured:
+             if self.training and self.density_query_allocator.enabled:
+@@ -2849,8 +3101,8 @@ class LAEDINO(DINO):
+             candidate_boxes=enc_outputs_coord_unact.sigmoid(),
+             topk_indices=topk_indices,
+             batch_data_samples=batch_data_samples,
+-            candidate_valid_mask=(None if memory_mask is None else
+-                                  ~memory_mask),
++            candidate_valid_mask=candidate_valid_mask,
++            native_topk_indices=native_topk_indices,
+             quality_scores=query_quality_scores,
+             candidate_features=output_memory,
+             candidate_level_ids=candidate_level_ids)
+@@ -2867,6 +3119,20 @@ class LAEDINO(DINO):
+                     batch_data_samples=batch_data_samples,
+                     valid_mask=valid_mask
+                 )
++        # Diagnostic hook, inference only and inert by default: lets a probe
++        # script pin the candidate set to a reference vocabulary, so that the
++        # selection channel (vocabulary -> top-k) can be measured separately
++        # from the decoder-fusion channel (vocabulary -> text cross-attn).
++        if not self.training:
++            self._probe_last_topk = topk_indices.detach().clone()
++        forced_topk = getattr(self, '_probe_forced_topk_indices', None)
++        if forced_topk is not None and not self.training:
++            assert forced_topk.shape == topk_indices.shape, (
++                'forced top-k shape %s != native %s'
++                % (tuple(forced_topk.shape), tuple(topk_indices.shape)))
++            topk_indices = forced_topk.to(device=topk_indices.device,
++                                          dtype=topk_indices.dtype)
++
+         topk_score = torch.gather(
+             enc_outputs_class, 1,
+             topk_indices.unsqueeze(-1).repeat(1, 1, cls_out_features))
+@@ -2889,6 +3155,25 @@ class LAEDINO(DINO):
+         query = query.repeat(1, bs, 1).transpose(0, 1)
+         self._last_decoder_initial_boxes = topk_coords.detach()
+         self._last_decoder_initial_scores = topk_score.detach()
++        p2_refiner = self.p2_scale_ring_refiner
++        self._last_p2_ring_stats = None
++        if p2_refiner is not None:
++            if p2_source is None:
++                raise RuntimeError(
++                    'p2_scale_ring_refiner is enabled but no C2 source was '
++                    'retained by extract_feat')
++            selected_gate_features = output_memory.gather(
++                1, topk_indices.unsqueeze(-1).expand(
++                    -1, -1, output_memory.shape[-1]))
++            query = p2_refiner(
++                query=query,
++                source=p2_source,
++                reference_points=topk_coords,
++                matching_query_count=selected_query_count,
++                gate_features=selected_gate_features)
++            if (p2_refiner._last_stats is not None and not self.training and
++                    self.proposal_diagnostic_cfg):
++                self._last_p2_ring_stats = p2_refiner._last_stats
+         self._last_proposal_context_stats = None
+         proposal_context_refiner = self.proposal_context_ring_refiner
+         if proposal_context_refiner is not None:
+@@ -2941,8 +3226,136 @@ class LAEDINO(DINO):
+         return labels.new_tensor([mapping[int(label)] for label in labels])
+ 
+     # 计算损失函数的地方
++    # ---------------- QTCD (Commit 2B) ----------------
++    @staticmethod
++    def _qtcd_project(boxes_ori, H, img_shape):
++        """ori_shape xyxy -> img_shape xyxy via the 4-corner homography."""
++        if boxes_ori.numel() == 0:
++            return (boxes_ori.new_zeros((0, 4)),
++                    boxes_ori.new_zeros((0,), dtype=torch.bool))
++        ih, iw = float(img_shape[0]), float(img_shape[1])
++        x1, y1, x2, y2 = boxes_ori.unbind(-1)
++        ones = torch.ones_like(x1)
++        corners = torch.stack([
++            torch.stack([x1, y1, ones], -1),
++            torch.stack([x2, y1, ones], -1),
++            torch.stack([x1, y2, ones], -1),
++            torch.stack([x2, y2, ones], -1)], dim=1)
++        proj = corners @ H.t()
++        xy = proj[..., :2] / proj[..., 2:3].clamp_min(1e-6)
++        nx1, ny1 = xy[..., 0].amin(-1), xy[..., 1].amin(-1)
++        nx2, ny2 = xy[..., 0].amax(-1), xy[..., 1].amax(-1)
++        cx, cy = 0.5 * (nx1 + nx2), 0.5 * (ny1 + ny2)
++        inside = (cx >= 0) & (cx <= iw) & (cy >= 0) & (cy <= ih)
++        cx1, cy1 = nx1.clamp(0, iw), ny1.clamp(0, ih)
++        cx2, cy2 = nx2.clamp(0, iw), ny2.clamp(0, ih)
++        ok = inside & ((cx2 - cx1) >= 2.0) & ((cy2 - cy1) >= 2.0)
++        return torch.stack([cx1, cy1, cx2, cy2], -1), ok
++
++    def _qtcd_prepare_batch(self, batch_data_samples):
++        from mmengine.structures import InstanceData
++        from mmdet.structures.bbox import get_box_tensor, bbox_overlaps
++        head = self.bbox_head
++        mode = getattr(head, 'qtcd_mode', 'none')
++        cache = getattr(head, '_qtcd_prior_cache', None)
++        priors = cache['priors'] if cache else {}
++        train_cls = list(getattr(head, '_qtcd_class_order', []) or [])
++        known = bool(getattr(head, 'qtcd_known_scope', False))
++        scope = getattr(head, 'supaf_scope_ids', None)
++        hid = list(getattr(head, 'qtcd_ignore_classes', None) or [])
++        gt_thr = float(getattr(head, 'qtcd_gt_iou_thr', 0.45))
++        phi_hi = float(getattr(head, 'qtcd_hi_phi', 0.65))
++        pthr = float(getattr(head, 'qtcd_pseudo_thr', 0.40))
++        hid_idx = set(i for i, n in enumerate(train_cls) if n in hid)
++        out = []
++        for ds in batch_data_samples:
++            meta = ds.metainfo
++            H = meta.get('homography_matrix', None)
++            if H is None:
++                raise RuntimeError(
++                    "QTCD requires 'homography_matrix' in PackDetInputs.meta_keys!")
++            orig = ds.gt_instances.bboxes
++            dev = orig.device
++            H = torch.as_tensor(H, dtype=torch.float32, device=dev)
++            img_shape = meta['img_shape']
++            img_id = int(meta['img_id'])
++            ent = priors.get(img_id, None)
++            gt_px = get_box_tensor(orig)
++            if ent is None or ent['boxes'].numel() == 0:
++                cand = torch.zeros((0, 4), device=dev)
++                lab = torch.zeros((0,), dtype=torch.long, device=dev)
++                phi = torch.zeros((0,), device=dev)
++                sc = torch.zeros((0,), device=dev)
++            else:
++                cand, ok = self._qtcd_project(
++                    ent['boxes'].float().to(dev), H, img_shape)
++                lab = ent['labels'].long().to(dev)[ok]
++                phi = ent['phi'].float().to(dev)[ok]
++                sc = ent['scores'].float().to(dev)[ok]
++                cand = cand[ok]
++            if known:
++                if scope is not None and img_id in scope:
++                    keep_u = torch.zeros_like(lab, dtype=torch.bool)
++                else:
++                    keep_u = torch.zeros_like(lab, dtype=torch.bool)
++                    for j in hid_idx:
++                        keep_u = keep_u | (lab == j)
++            else:
++                keep_u = torch.ones_like(lab, dtype=torch.bool)
++            if cand.numel() > 0 and gt_px.numel() > 0:
++                nohit = bbox_overlaps(cand, gt_px.to(dev)).amax(dim=-1) < gt_thr
++            else:
++                nohit = torch.ones_like(keep_u)
++            keep = keep_u & nohit
++            out.append(dict(boxes=cand[keep], labels=lab[keep],
++                            phi=phi[keep], scores=sc[keep],
++                            img_shape=img_shape))
++        head._qtcd_batch_priors = out
++        head._qtcd_vocab = None
++        head._qtcd_class_maps = None
++        if mode in ('pseudo_label_calib', 'pseudo_label_raw'):
++            for ds, ent in zip(batch_data_samples, out):
++                if ent['boxes'].numel() == 0:
++                    continue
++                if mode == 'pseudo_label_calib':
++                    sel = ent['phi'] >= phi_hi
++                else:
++                    sel = ent['scores'] >= pthr
++                if not bool(sel.any()):
++                    continue
++                orig = ds.gt_instances.bboxes
++                orig_px = get_box_tensor(orig)
++                n_orig = orig_px.size(0)
++                add_boxes = ent['boxes'][sel]
++                n_add = add_boxes.size(0)
++                boxes = torch.cat([orig_px, add_boxes], dim=0)
++                labels = torch.cat(
++                    [ds.gt_instances.labels.long(),
++                     ent['labels'][sel].long()], dim=0)
++                gi = InstanceData()
++                gi.bboxes = type(orig)(boxes)
++                gi.labels = labels
++                if 'ignore_flags' in ds.gt_instances:
++                    ig = ds.gt_instances.ignore_flags
++                    pad_ig = torch.zeros(
++                        (n_add,), dtype=ig.dtype, device=ig.device)
++                    gi.ignore_flags = torch.cat([ig, pad_ig], dim=0)
++                for k in ds.gt_instances.keys():
++                    if k in ('bboxes', 'labels', 'ignore_flags'):
++                        continue
++                    v = ds.gt_instances[k]
++                    if (torch.is_tensor(v) and v.dim() >= 1
++                            and v.size(0) == n_orig):
++                        pad_v = torch.zeros(
++                            (n_add,) + tuple(v.shape[1:]),
++                            dtype=v.dtype, device=v.device)
++                        gi[k] = torch.cat([v, pad_v], dim=0)
++                ds.gt_instances = gi
++
+     def loss(self, batch_inputs: Tensor,
+              batch_data_samples: SampleList) -> Union[dict, list]:
++        if getattr(self.bbox_head, 'qtcd_mode', 'none') != 'none':
++            self._qtcd_prepare_batch(batch_data_samples)
+         # ## w/o DVC
+         # text_prompts = [
+         #     data_samples.text for data_samples in batch_data_samples
+@@ -3026,9 +3439,27 @@ class LAEDINO(DINO):
+             if len(set(text_prompts)) == 1:
+                 # All the text prompts are the same,
+                 # so there is no need to calculate them multiple times.
+-                tokenized, caption_string, tokens_positive, _ = \
+-                    self.get_tokens_and_prompts(
+-                        text_prompts[0], True)
++                # SUP-AF: optional text-vocabulary filter. Class ids in
++                # gt_labels stay at their ORIGINAL indices; only the text
++                # side shrinks. `tokens_positive` is rebuilt to the original
++                # length so that tokens_positive[label] still addresses the
++                # same class, with an empty span for a filtered class.
++                _vf = getattr(self.bbox_head, 'supaf_vocab_filter', None)
++                if _vf:
++                    _drop = set(_vf)
++                    _keep = [n for n in text_prompts[0] if n not in _drop]
++                    assert len(_keep) == len(text_prompts[0]) - len(
++                        _drop & set(text_prompts[0])), 'vocab filter mismatch'
++                    tokenized, caption_string, _tp_keep, _ = \
++                        self.get_tokens_and_prompts(_keep, True)
++                    _span = dict(zip(_keep, _tp_keep))
++                    tokens_positive = [
++                        _span.get(n, []) for n in text_prompts[0]
++                    ]
++                else:
++                    tokenized, caption_string, tokens_positive, _ = \
++                        self.get_tokens_and_prompts(
++                            text_prompts[0], True)
+                 new_text_prompts = [caption_string] * len(batch_inputs)
+                 _, class_positive_map = self.get_positive_map(
+                     tokenized, tokens_positive)
+@@ -3060,12 +3491,216 @@ class LAEDINO(DINO):
+         # Preserve post-DVC names for optional class/alias-aware auxiliary
+         # objectives. Native prediction and native loss math are unchanged.
+         text_dict['class_names'] = text_prompts
++        _supaf_raw_text_emb = text_dict['embedded']
+         if self.text_feat_map is not None:
+             text_dict['embedded'] = self.text_feat_map(text_dict['embedded'])
++        # QTCD: expose class->token maps for the loss-side gate (Commit 2C)
++        if getattr(self.bbox_head, 'qtcd_mode', 'none') != 'none':
++            self.bbox_head._qtcd_class_maps = [
++                (cm if torch.is_tensor(cm) else torch.as_tensor(cm))
++                for cm in class_positive_maps
++            ]
++            self.bbox_head._qtcd_vocab = (list(text_prompts[0])
++                                          if text_prompts else [])
+         text_dict['class_token_maps'] = [
+             class_map.to(batch_inputs.device)
+             for class_map in class_positive_maps
+         ]
++
++        # SUP-AF: mask the classification supervision of classes whose labels
++        # are not trustworthy on this batch. Built from the very class token
++        # maps that produce the classification targets, so the mask cannot
++        # drift from the mapping. Inert when supaf_ignore_classes is unset.
++        self.bbox_head._supaf_ignore_tokens = None
++        _supaf_ign = getattr(self.bbox_head, 'supaf_ignore_classes', None)
++        if _supaf_ign:
++            _vocab = list(text_prompts[0]) if text_prompts else []
++            _ign_set = set(_supaf_ign)
++            _ign_idx = [i for i, n in enumerate(_vocab) if n in _ign_set]
++            if _ign_idx:
++                _mode = getattr(self.bbox_head, 'supaf_mask_mode', 'class')
++                _rows = []
++                _gen = None
++                _scope = getattr(self.bbox_head, 'supaf_scope_ids', None)
++                for _si, _cm in enumerate(class_positive_maps):
++                    if not torch.is_tensor(_cm):
++                        _cm = torch.as_tensor(_cm)
++                    _blocked = _cm[_ign_idx].sum(0) > 0
++                    _row = (~_blocked).float().to(batch_inputs.device)
++                    # Per-image scope: a fully-annotated image keeps every
++                    # class supervision. The id comes from metainfo, so it does
++                    # not depend on position in the batch.
++                    _full = False
++                    if _scope is not None:
++                        _sid = None
++                        try:
++                            _sid = batch_data_samples[_si].metainfo.get('img_id')
++                        except Exception:
++                            _sid = None
++                        if _sid is not None and int(_sid) in _scope:
++                            _row = torch.ones_like(_row)
++                            _full = True
++                    if _mode == 'random' and not _full:
++                        _row = torch.ones_like(_row)  # BUGFIX: do not double-mask ignore_classes
++                        if _gen is None:
++                            _gen = torch.Generator(device='cpu')
++                            _gen.manual_seed(int(getattr(
++                                self.bbox_head, 'supaf_random_seed', 0)))
++                        _k = int(_blocked.sum())
++                        if _k:
++                            _perm = torch.randperm(_row.numel(),
++                                                   generator=_gen)[:_k]
++                            _row[_perm.to(_row.device)] = 0.0
++                    elif _mode == 'absent' and not _full:
++                        _row = torch.ones_like(_row)  # BUGFIX: mask ONLY absent non-H classes, not H + absent
++                        # C1 control: mask tokens of classes that are
++                        # (a) present in _vocab, (b) NOT in ignore_classes,
++                        # (c) NOT annotated in this image's GT.
++                        # This is a clean placebo: same number of masked
++                        # tokens as 'class', but identity carries no signal
++                        # about which classes were actually hidden.
++                        if _gen is None:
++                            _gen = torch.Generator(device='cpu')
++                            _gen.manual_seed(int(getattr(
++                                self.bbox_head, 'supaf_random_seed', 0)))
++                        _k = int(_blocked.sum())
++                        if _k:
++                            # True present classes: the labels actually
++                            # annotated in this image. Do NOT use the prompt
++                            # class map: return_classes=True lists all 20
++                            # vocabulary classes in every prompt, so _cm
++                            # covers every row and the candidate set would be
++                            # empty.
++                            try:
++                                _gt_labels = batch_data_samples[
++                                    _si].gt_instances.labels
++                                if hasattr(_gt_labels, 'tolist'):
++                                    _labels = _gt_labels.tolist()
++                                else:
++                                    _labels = list(_gt_labels)
++                                _present_cls = set(
++                                    int(x) for x in _labels)
++                            except Exception as _e:
++                                raise RuntimeError(
++                                    'C1 absent: cannot read gt labels for '
++                                    'sample %d: %s' % (_si, _e))
++                            _n_rows = min(len(_vocab), int(_cm.shape[0]))
++                            # Candidate classes: in vocab, not H, not
++                            # annotated in this image's GT.
++                            _candidate_rows = [
++                                i for i in range(_n_rows)
++                                if i not in set(_ign_idx)
++                                and i not in _present_cls
++                            ]
++                            if _candidate_rows:
++                                _full_cpm = (
++                                    torch.as_tensor(_cm)
++                                    if not torch.is_tensor(_cm)
++                                    else _cm
++                                ).float()
++                                _class_tokens = {}
++                                for _c in _candidate_rows:
++                                    _pos = (_full_cpm[_c] > 0).nonzero(
++                                        as_tuple=False).squeeze(1)
++                                    if _pos.numel() > 0:
++                                        _class_tokens[_c] = _pos
++                                if _class_tokens:
++                                    _keys = [
++                                        list(_class_tokens.keys())[_j]
++                                        for _j in torch.randperm(
++                                            len(_class_tokens),
++                                            generator=_gen).tolist()
++                                    ]
++                                    _picked, _covered = [], set()
++                                    for _c in _keys:
++                                        _pos = [int(p) for p in
++                                                _class_tokens[_c].tolist()]
++                                        _new = [p for p in _pos
++                                                if p not in _covered]
++                                        if len(_covered) + len(_new) <= _k:
++                                            _covered.update(_new)
++                                            _picked.append(_c)
++                                        if len(_covered) == _k:
++                                            break
++                                    _partial = False
++                                    if len(_covered) < _k:
++                                        _partial = True
++                                        for _c in _keys:
++                                            if _c in _picked:
++                                                continue
++                                            for _p in _class_tokens[
++                                                    _c].tolist():
++                                                _p = int(_p)
++                                                if _p not in _covered:
++                                                    _covered.add(_p)
++                                                if len(_covered) == _k:
++                                                    break
++                                            if len(_covered) == _k:
++                                                break
++                                    if _covered:
++                                        _mask_idx = torch.tensor(
++                                            sorted(_covered), dtype=torch.long,
++                                            device=_row.device)
++                                        _row[_mask_idx] = 0.0
++                                    _tok_n = len(_covered)
++                                    _dbg_sid = None
++                                    try:
++                                        _dbg_sid = batch_data_samples[
++                                            _si].metainfo.get('img_id')
++                                    except Exception:
++                                        pass
++                                    try:
++                                        import json as _json
++                                        import os as _os
++                                        _log_path = _os.environ.get(
++                                            'SUPAF_ABSENT_LOG',
++                                            '/tmp/supaf_absent_%d.jsonl'
++                                            % _os.getpid())
++                                        with open(_log_path, 'a') as _lf:
++                                            _lf.write(_json.dumps(dict(
++                                                img_id=int(_dbg_sid)
++                                                if _dbg_sid is not None else -1,
++                                                present=sorted(_present_cls),
++                                                masked=[_vocab[_c]
++                                                        for _c in _picked],
++                                                tokens=int(_tok_n),
++                                                budget=int(_k),
++                                                partial=bool(_partial))) + '\n')
++                                    except Exception:
++                                        pass
++                                    if (getattr(self.bbox_head,
++                                                'supaf_debug', False)
++                                            and not getattr(
++                                                self.bbox_head,
++                                                '_supaf_absent_printed',
++                                                False)):
++                                        print(
++                                            '[SUPAF][absent] img=%s '
++                                            'present=%s masked=%s tokens=%d '
++                                            'budget=%d partial=%s'
++                                            % (_dbg_sid,
++                                               sorted(_present_cls),
++                                               [_vocab[_c] for _c in _picked],
++                                               _tok_n, _k, _partial),
++                                            flush=True)
++                                        self.bbox_head._supaf_absent_printed = True
++                    _rows.append(_row)
++                self.bbox_head._supaf_ignore_tokens = torch.stack(_rows)
++                if (getattr(self.bbox_head, 'supaf_debug', False)
++                        and not getattr(self.bbox_head, '_supaf_printed',
++                                        False)):
++                    # How many masked slots are actual class-name tokens.
++                    # A placebo that only hits padding is not a placebo.
++                    _ct = [(torch.as_tensor(c).sum(0) > 0)
++                           .float().to(_row.device)
++                           for c in class_positive_maps]
++                    _hit = [int(((r == 0).float() * c).sum())
++                            for r, c in zip(_rows, _ct)]
++                    print('[SUPAF] masked tokens per image: %s | '
++                          'on real class tokens: %s'
++                          % ([int((r == 0).sum()) for r in _rows], _hit),
++                          flush=True)
++                    self.bbox_head._supaf_printed = True
+         class_embeddeds_li_batch = []
+         for i, data_samples in enumerate(batch_data_samples):
+             positive_map = positive_maps[i].to(
+@@ -3090,13 +3725,23 @@ class LAEDINO(DINO):
+ 
+         if self.use_autocast:
+             with autocast(enabled=True):
+-                visual_features = self.extract_feat(batch_inputs)
++                if self.hfpm_enabled:
++                    visual_features, hf_map = self.extract_feat_with_hf(
++                        batch_inputs, batch_data_samples)
++                else:
++                    visual_features = self.extract_feat(batch_inputs)
++                    hf_map = None
+         else:
+-            visual_features = self.extract_feat(batch_inputs)
++            if self.hfpm_enabled:
++                visual_features, hf_map = self.extract_feat_with_hf(
++                    batch_inputs, batch_data_samples)
++            else:
++                visual_features = self.extract_feat(batch_inputs)
++                hf_map = None
+ 
+         head_inputs_dict, loss_visgt_, auxiliary_losses = \
+             self.forward_transformer(
+-            visual_features, text_dict, batch_data_samples)
++            visual_features, text_dict, batch_data_samples, hf_map=hf_map)
+ 
+         losses_all = dict()
+         losses_sup_ = self.bbox_head.loss(
+@@ -3111,6 +3756,50 @@ class LAEDINO(DINO):
+         losses_all.update(auxiliary_losses)
+         if self._last_query_quality_loss is not None:
+             losses_all['loss_query_quality'] = self._last_query_quality_loss
++
++        # IASP (B1): Init-Anchored Semantic Preservation (inert when weights <= 0)
++        _w_txt = float(getattr(self, '_supaf_txt_anchor_weight', 0.0))
++        _w_geo = float(getattr(self, '_supaf_geo_anchor_weight', 0.0))
++        _w_xsp = float(getattr(self, '_supaf_xmodal_sp_weight', 0.0))
++        if (_w_txt > 0.0 or _w_geo > 0.0) and getattr(self, '_supaf_init_tfm_w', None) is not None:
++            _w0 = self._supaf_init_tfm_w.to(device=text_dict['embedded'].device, dtype=text_dict['embedded'].dtype)
++            _b0 = self._supaf_init_tfm_b.to(device=text_dict['embedded'].device, dtype=text_dict['embedded'].dtype) if self._supaf_init_tfm_b is not None else None
++            _init_emb = torch.nn.functional.linear(_supaf_raw_text_emb.detach(), _w0, _b0)
++            _cur_emb = text_dict['embedded']
++            _tok_mask = text_dict['text_token_mask'].to(device=_cur_emb.device, dtype=_cur_emb.dtype)
++            _supaf_tok = getattr(self.bbox_head, '_supaf_ignore_tokens', None)
++            if _supaf_tok is not None:
++                _t_len = min(_cur_emb.size(1), _supaf_tok.size(1), _tok_mask.size(1))
++                _unann_mask = (1.0 - _supaf_tok[:, :_t_len].to(_cur_emb.dtype)) * _tok_mask[:, :_t_len]
++                if _w_txt > 0.0:
++                    _cos = torch.nn.functional.cosine_similarity(_cur_emb[:, :_t_len], _init_emb[:, :_t_len], dim=-1)
++                    _denom = _unann_mask.sum().clamp_min(1.0)
++                    _has_unann = (_unann_mask.sum() > 0).to(_cur_emb.dtype)
++                    losses_all['loss_supaf_txt_anchor'] = _w_txt * (((1.0 - _cos) * _unann_mask).sum() / _denom) * _has_unann
++                if _w_geo > 0.0 and getattr(self.bbox_head, 'supaf_ignore_classes', None):
++                    _vocab0 = list(text_prompts[0]) if text_prompts else []
++                    _ign_set0 = set(self.bbox_head.supaf_ignore_classes)
++                    _h_idx = [idx for idx, n in enumerate(_vocab0) if n in _ign_set0]
++                    _b_idx = [idx for idx, n in enumerate(_vocab0) if n not in _ign_set0]
++                    if _h_idx and _b_idx and class_positive_maps:
++                        _cpm0 = class_positive_maps[0].to(device=_cur_emb.device, dtype=_cur_emb.dtype)[:, :_t_len]
++                        _cpm_norm = _cpm0 / _cpm0.sum(dim=-1, keepdim=True).clamp_min(1.0)
++                        _p_cur = torch.nn.functional.normalize(_cpm_norm @ _cur_emb[0, :_t_len], dim=-1)
++                        _p_init = torch.nn.functional.normalize(_cpm_norm @ _init_emb[0, :_t_len], dim=-1)
++                        _s_cur = _p_cur[_h_idx] @ _p_cur[_b_idx].t()
++                        _s_init = _p_init[_h_idx] @ _p_init[_b_idx].t()
++                        losses_all['loss_supaf_geo_anchor'] = _w_geo * torch.nn.functional.mse_loss(_s_cur, _s_init)
++        if _w_xsp > 0.0 and getattr(self, '_supaf_init_xmodal', None):
++            _sp_sum = text_dict['embedded'].new_tensor(0.0)
++            _sp_cnt = 0
++            _init_xm = self._supaf_init_xmodal
++            for _pname, _param in self.named_parameters():
++                if _pname in _init_xm:
++                    _p0 = _init_xm[_pname].to(device=_param.device, dtype=_param.dtype)
++                    _sp_sum = _sp_sum + (_param - _p0).pow(2).mean()
++                    _sp_cnt += 1
++            if _sp_cnt > 0:
++                losses_all['loss_supaf_xmodal_sp'] = _w_xsp * (_sp_sum / float(_sp_cnt))
+         return losses_all
+ 
+     def predict(self, batch_inputs, batch_data_samples, rescale: bool = True):
+@@ -3152,7 +3841,12 @@ class LAEDINO(DINO):
+             *_positive_maps_and_prompts)
+ 
+         # image feature extraction
+-        visual_feats = self.extract_feat(batch_inputs)
++        if self.hfpm_enabled:
++            visual_feats, hf_map = self.extract_feat_with_hf(
++                batch_inputs, batch_data_samples)
++        else:
++            visual_feats = self.extract_feat(batch_inputs)
++            hf_map = None
+ 
+         decoder_diagnostic_inputs = None
+         if isinstance(text_prompts[0], list):
+@@ -3181,7 +3875,8 @@ class LAEDINO(DINO):
+                     0].token_positive_map = token_positive_maps_once
+ 
+                 head_inputs_dict, _, _ = self.forward_transformer(
+-                    copy.deepcopy(visual_feats), text_dict, batch_data_samples)
++                    copy.deepcopy(visual_feats), text_dict,
++                    batch_data_samples, hf_map=hf_map)
+                 semantic_context_prior = self._prepare_e3_context_prior(
+                     batch_data_samples, len(token_positive_maps_once))
+                 if semantic_context_prior is not None:
+@@ -3217,7 +3912,7 @@ class LAEDINO(DINO):
+                 data_samples.token_positive_map = token_positive_maps[i]
+ 
+             head_inputs_dict, _, _ = self.forward_transformer(
+-                visual_feats, text_dict, batch_data_samples)
++                visual_feats, text_dict, batch_data_samples, hf_map=hf_map)
+             decoder_diagnostic_inputs = head_inputs_dict
+             semantic_context_prior = self._prepare_e3_context_prior(
+                 batch_data_samples,
+diff --git a/mmdetection_lae/mmdet/models/layers/__init__.py b/mmdetection_lae/mmdet/models/layers/__init__.py
+index 080b6e3..290c3a0 100644
+--- a/mmdetection_lae/mmdet/models/layers/__init__.py
++++ b/mmdetection_lae/mmdet/models/layers/__init__.py
+@@ -23,6 +23,12 @@ from .dropblock import DropBlock
+ from .ema import ExpMomentumEMA
+ from .feature_lora import FeatureLoRA
+ from .high_resolution_value import HighResolutionValueBranch
++from .high_iou_box_residual import (HighIoUBoxResidual,
++                                    matched_high_iou_residual_loss)
++from .dfine_regression import DFineRegBranch, dfine_dfl_loss
++from .b2_roi_refiner import B2RoIRefiner
++from .p2_scale_ring_refiner import P2ScaleRingRefiner
++from .p2_deformable_ring_refiner import P2DeformableRingRefiner
+ from .sparse_prompt_candidate_refiner import SparsePromptCandidateRefiner
+ from .inverted_residual import InvertedResidual
+ from .matrix_nms import mask_matrix_nms
+@@ -37,6 +43,8 @@ from .se_layer import ChannelAttention, DyReLU, SELayer
+ from .semantic_region_enhancer import SemanticRegionEnhancer
+ from .semantic_context_region_mining import SemanticContextRegionMining
+ from .region_text_residual import RegionTextResidual
++from .hf_evidence import (align_hf_to_encoder, haar_detail_energy,
++                          hf_protected_topk, normalize_hf_evidence)
+ # yapf: disable
+ from .transformer import (MLP, AdaptivePadding, CdnQueryGenerator,
+                           ConditionalAttention,
+@@ -69,6 +77,10 @@ __all__ = [
+     'SELayer', 'ConvUpsample', 'CSPLayer', 'adaptive_avg_pool2d',
+     'AdaptiveAvgPool2d', 'PatchEmbed', 'nchw_to_nlc', 'nlc_to_nchw', 'DyReLU',
+     'ExpMomentumEMA', 'FeatureLoRA', 'HighResolutionValueBranch',
++    'HighIoUBoxResidual', 'matched_high_iou_residual_loss',
++    'DFineRegBranch', 'dfine_dfl_loss', 'B2RoIRefiner',
++    'P2ScaleRingRefiner',
++    'P2DeformableRingRefiner',
+     'MultiScaleCandidateBoxRefiner',
+     'CandidateQualityPredictor',
+     'SparsePromptCandidateRefiner',
+@@ -97,6 +109,8 @@ __all__ = [
+     'Mask2FormerTransformerDecoderLayer', 'Mask2FormerTransformerDecoder',
+     'SinePositionalEncoding3D', 'FrozenBatchNorm2d', 'SemanticRegionEnhancer',
+     'SemanticContextRegionMining',
++    'align_hf_to_encoder', 'haar_detail_energy', 'hf_protected_topk',
++    'normalize_hf_evidence',
+     'BidirectionalVisGTPrompt', 'InstanceAwareVisGT', 'SparseSpatialPromptRefiner',
+     'RegionTextResidual'
+ ]
+diff --git a/mmdetection_lae/mmdet/models/task_modules/assigners/__init__.py b/mmdetection_lae/mmdet/models/task_modules/assigners/__init__.py
+index 4e564f2..51e84fe 100644
+--- a/mmdetection_lae/mmdet/models/task_modules/assigners/__init__.py
++++ b/mmdetection_lae/mmdet/models/task_modules/assigners/__init__.py
+@@ -6,11 +6,12 @@ from .base_assigner import BaseAssigner
+ from .center_region_assigner import CenterRegionAssigner
+ from .dynamic_soft_label_assigner import DynamicSoftLabelAssigner
+ from .grid_assigner import GridAssigner
++from .crowd_dup_assigner import CrowdDupHungarianAssigner
+ from .hungarian_assigner import HungarianAssigner
+ from .iou2d_calculator import BboxOverlaps2D, BboxOverlaps2D_GLIP
+ from .match_cost import (BBoxL1Cost, BinaryFocalLossCost, ClassificationCost,
+                          CrossEntropyLossCost, DiceCost, FocalLossCost,
+-                         IoUCost)
++                         IoUCost, ScaleAwareLocalizationCost)
+ from .max_iou_assigner import MaxIoUAssigner
+ from .multi_instance_assigner import MultiInstanceAssigner
+ from .point_assigner import PointAssigner
+@@ -23,10 +24,11 @@ from .uniform_assigner import UniformAssigner
+ __all__ = [
+     'BaseAssigner', 'BinaryFocalLossCost', 'MaxIoUAssigner',
+     'ApproxMaxIoUAssigner', 'AssignResult', 'PointAssigner', 'ATSSAssigner',
+-    'CenterRegionAssigner', 'GridAssigner', 'HungarianAssigner',
++    'CenterRegionAssigner', 'GridAssigner', 'HungarianAssigner', 'CrowdDupHungarianAssigner',
+     'RegionAssigner', 'UniformAssigner', 'SimOTAAssigner',
+     'TaskAlignedAssigner', 'TopkHungarianAssigner', 'BBoxL1Cost',
+     'ClassificationCost', 'CrossEntropyLossCost', 'DiceCost', 'FocalLossCost',
+-    'IoUCost', 'BboxOverlaps2D', 'DynamicSoftLabelAssigner',
+-    'MultiInstanceAssigner', 'BboxOverlaps2D_GLIP'
++    'IoUCost', 'ScaleAwareLocalizationCost', 'BboxOverlaps2D',
++    'DynamicSoftLabelAssigner', 'MultiInstanceAssigner',
++    'BboxOverlaps2D_GLIP'
+ ]
+diff --git a/mmdetection_lae/mmdet/models/task_modules/assigners/match_cost.py b/mmdetection_lae/mmdet/models/task_modules/assigners/match_cost.py
+index 5fc62f0..1ffb8f9 100644
+--- a/mmdetection_lae/mmdet/models/task_modules/assigners/match_cost.py
++++ b/mmdetection_lae/mmdet/models/task_modules/assigners/match_cost.py
+@@ -182,6 +182,117 @@ class IoUCost(BaseMatchCost):
+         return iou_cost * self.weight
+ 
+ 
++@TASK_UTILS.register_module()
++class ScaleAwareLocalizationCost(BaseMatchCost):
++    """Scale the Hungarian geometry cost for small ground-truth boxes.
++
++    The cost combines normalized cxcywh L1 distance and a GIoU/IoU cost,
++    matching the two native localization terms used by LAE-DINO. A smooth,
++    per-ground-truth multiplier is applied to the combined geometry cost;
++    classification matching remains a separate, unchanged cost.
++
++    ``scale_factor`` is used to express target size in pre-resize image
++    pixels. This keeps the small-object threshold stable under DIOR's random
++    resize/crop training pipeline.
++    """
++
++    def __init__(self,
++                 l1_weight: float = 5.0,
++                 iou_weight: float = 2.0,
++                 iou_mode: str = 'giou',
++                 box_format: str = 'xywh',
++                 small_object_max_size: float = 16.0,
++                 small_object_transition_size: float = 32.0,
++                 small_object_gain: float = 0.5,
++                 weight: float = 1.0) -> None:
++        super().__init__(weight=weight)
++        if l1_weight < 0 or iou_weight < 0 or l1_weight + iou_weight <= 0:
++            raise ValueError('localization weights must be non-negative and '
++                             'not both zero')
++        if iou_mode not in ('iou', 'giou'):
++            raise ValueError('iou_mode must be "iou" or "giou"')
++        if box_format not in ('xywh', 'xyxy'):
++            raise ValueError('box_format must be "xywh" or "xyxy"')
++        if small_object_max_size <= 0:
++            raise ValueError('small_object_max_size must be positive')
++        if small_object_transition_size <= small_object_max_size:
++            raise ValueError('small_object_transition_size must exceed '
++                             'small_object_max_size')
++        if small_object_gain < 0:
++            raise ValueError('small_object_gain must be non-negative')
++
++        self.l1_weight = float(l1_weight)
++        self.iou_weight = float(iou_weight)
++        self.iou_mode = iou_mode
++        self.box_format = box_format
++        self.small_object_max_size = float(small_object_max_size)
++        self.small_object_transition_size = float(
++            small_object_transition_size)
++        self.small_object_gain = float(small_object_gain)
++
++    def _gt_scale_weights(self, gt_bboxes: Tensor,
++                          img_meta: Optional[dict]) -> Tensor:
++        wh = (gt_bboxes[:, 2:] - gt_bboxes[:, :2]).clamp_min(0)
++        if img_meta is None:
++            scale = wh.new_ones(2)
++        else:
++            raw_scale = img_meta.get('scale_factor')
++            if raw_scale is None:
++                scale = wh.new_ones(2)
++            else:
++                scale = torch.as_tensor(
++                    raw_scale, device=wh.device, dtype=wh.dtype).flatten()
++            if scale.numel() == 0:
++                scale = wh.new_ones(2)
++            elif scale.numel() == 1:
++                scale = scale.repeat(2)
++            else:
++                # MMDetection stores resize factors as (scale_x, scale_y,
++                # scale_x, scale_y) when four entries are present.
++                scale = scale[:2]
++            scale = scale.clamp_min(1e-6)
++
++        original_wh = wh / scale.unsqueeze(0)
++        geometric_size = original_wh.prod(dim=-1).clamp_min(0).sqrt()
++        transition = self.small_object_transition_size
++        full_weight = self.small_object_max_size
++        smallness = ((transition - geometric_size).clamp(
++            min=0.0, max=transition - full_weight) /
++                     (transition - full_weight))
++        return 1.0 + self.small_object_gain * smallness
++
++    def __call__(self,
++                 pred_instances: InstanceData,
++                 gt_instances: InstanceData,
++                 img_meta: Optional[dict] = None,
++                 **kwargs) -> Tensor:
++        pred_bboxes = pred_instances.bboxes.float()
++        gt_bboxes = gt_instances.bboxes.float()
++
++        # Keep the L1 term consistent with BBoxL1Cost: normalize in the
++        # transformed image and compare cxcywh when box_format='xywh'.
++        if self.box_format == 'xywh':
++            pred_l1 = bbox_xyxy_to_cxcywh(pred_bboxes)
++            gt_l1 = bbox_xyxy_to_cxcywh(gt_bboxes)
++        else:
++            pred_l1, gt_l1 = pred_bboxes, gt_bboxes
++        if img_meta is not None and 'img_shape' in img_meta:
++            img_h, img_w = img_meta['img_shape'][:2]
++            factor = pred_l1.new_tensor(
++                [img_w, img_h, img_w, img_h]).unsqueeze(0)
++            pred_l1 = pred_l1 / factor
++            gt_l1 = gt_l1 / factor
++        l1_cost = torch.cdist(pred_l1, gt_l1, p=1) * self.l1_weight
++
++        overlaps = bbox_overlaps(
++            pred_bboxes, gt_bboxes, mode=self.iou_mode, is_aligned=False)
++        iou_cost = -overlaps * self.iou_weight
++
++        scale_weights = self._gt_scale_weights(
++            gt_instances.bboxes.float(), img_meta)
++        return (l1_cost + iou_cost) * scale_weights.unsqueeze(0) * self.weight
++
++
+ @TASK_UTILS.register_module()
+ class ClassificationCost(BaseMatchCost):
+     """ClsSoftmaxCost.

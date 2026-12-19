@@ -1,0 +1,14 @@
+{
+  "inventories_per_condition": 1023,
+  "verified_summary_cells": 280,
+  "terms": [
+    "switch",
+    "harm",
+    "benefit",
+    "B",
+    "O",
+    "R",
+    "dev"
+  ],
+  "passed": true
+}

@@ -14,3 +14,7 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+def test_legacy_test_py_compile():
+    main()

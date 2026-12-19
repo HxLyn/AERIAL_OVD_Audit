@@ -1,10 +1,9 @@
 cff-version: 1.2.0
-message: "If you use this code, please cite this repository."
-title: "AERIAL_OVD_Audit: evaluation protocol code for aerial open-vocabulary detection"
-version: 0.1.0
-date-released: 2026-12-11
-repository-code: "https://github.com/HxLyn/AERIAL_OVD_Audit"
-license: MIT
+message: "If you use this software, please cite the associated manuscript."
+title: "When does switching aerial open-vocabulary detectors help?"
+type: software
+version: 2.0.0
+date-released: 2026-12-19
 authors:
   - family-names: He
     given-names: Xin
@@ -14,3 +13,5 @@ authors:
     given-names: Hongcheng
   - family-names: Yang
     given-names: Jie
+repository-code: "https://github.com/HxLyn/AERIAL_OVD_Audit"
+license: MIT

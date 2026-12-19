@@ -1,0 +1,112 @@
+{
+ "created": "2026-12-17T16:37:05+08:00",
+ "support": {
+  "train": {
+   "rows": 14222,
+   "unique": 13447,
+   "parents": 1829,
+   "gt": 473548,
+   "clipped_for_yolo": 12828,
+   "labels_sha": "2ca01321855fa1265dae318f29e2bf655100f92cc822210881b14d084ba327aa"
+  },
+  "val": {
+   "rows": 4033,
+   "unique": 4033,
+   "parents": 593,
+   "gt": 139607,
+   "clipped_for_yolo": 3887,
+   "labels_sha": "1e8fe1aed44a712e3fa6231aa998f860ac4ab0b646dd100ac7b9eaad37a59d28"
+  }
+ },
+ "parent_overlap": 0,
+ "params": {
+  "epochs": 32,
+  "batch": 8,
+  "nbs": 64,
+  "seed": 20261030,
+  "deterministic": true,
+  "workers": 4,
+  "optimizer": "AdamW",
+  "lr0": 0.000455,
+  "momentum": 0.9,
+  "weight_decay": 0.0005,
+  "warmup_bias_lr": 0.0,
+  "scale": 0.25,
+  "multi_scale": 0.0,
+  "amp": true,
+  "plots": false,
+  "cache": false,
+  "val": false,
+  "save": true,
+  "save_period": 4,
+  "close_mosaic": 10,
+  "mosaic": 1.0,
+  "patience": 100,
+  "resume": false,
+  "device": 0
+ },
+ "predict": {
+  "batch": 8,
+  "conf": 0.001,
+  "iou": 0.7,
+  "max_det": 300,
+  "agnostic_nms": false,
+  "half": false,
+  "augment": false,
+  "device": 0,
+  "save": false,
+  "verbose": false,
+  "rect": false
+ },
+ "names": [
+  "plane",
+  "ship",
+  "storage tank",
+  "baseball diamond",
+  "tennis court",
+  "basketball court",
+  "ground track field",
+  "harbor",
+  "bridge",
+  "large vehicle",
+  "small vehicle",
+  "helicopter",
+  "roundabout",
+  "soccer ball field",
+  "swimming pool",
+  "container crane",
+  "airport",
+  "helipad"
+ ],
+ "gpus": {
+  "640": 0,
+  "960": 2
+ },
+ "scales": [
+  640,
+  800,
+  1280
+ ],
+ "files": {
+  "/opt/aerial-audit/LAE-DINO-clean/yolov8s-worldv2.pt": "9b2c17ab6124a913e9b3a5c170617920d91b0f01111a8479da69f00e2cf27792",
+  "/opt/aerial-audit/weights/clip/ViT-B-32.pt": "40d365715913c9da98579312b702a82c18be219cc2a73407c4526f58eba950af",
+  "/opt/aerial-audit/LAE-DINO-clean/_r6_20261213/train.json": "9a872b7cb9fb474a1fc41acb3a0c669a511612c4aa4d47c120e165681dec85aa",
+  "/opt/aerial-audit/LAE-DINO-clean/_r6_20261213/val.json": "09ae5035b418d00e698904a8eadd99ee590aebc70ed624183275a3b10b71fa25",
+  "/opt/aerial-audit/LAE-DINO-clean/_r6_20261213/membership.csv": "bac54485e0e286b08dd9c95059f98b3b606106a419fe367e4826ddfab20bd971",
+  "/opt/aerial-audit/LAE-DINO-clean/_r6_20261213/split.json": "7c72ad6ae1ff7fc4b620dc1e34d77a4655f85a6868103e04c47e8e502f97d506",
+  "/opt/aerial-audit/LAE-DINO-clean/_r6_20261213/ap.so": "d7886ae9aa0e004e8b1c79a9e23e8e8a4534490a3e0fae575bc19d39294ae3ac",
+  "/opt/aerial-audit/LAE-DINO-clean/_r6_20261213/ap.cpp": "31d4a2256146f8f759fa7109dda6940c78b8ba102d0755d745a34c042e1e1d41",
+  "/opt/aerial-audit/LAE-DINO-clean/_r6_20261213/new/design.json": "0418933a930a5cfc5788ee394d57e9f03f474a6f5ab5efc68bc2843251cecf6e",
+  "/opt/aerial-audit/LAE-DINO-clean/_r6_20261213/score.py": "edeab6811bccf454da93a2ca7d0710c7471508d8c3f9e365c2335a3ac55ca007",
+  "/opt/aerial-audit/LAE-DINO-clean/_p2a_20261217/common.py": "d67913fb1e756c9d74c6671769e572ed94614f53587eb2122880d5d97a87d977",
+  "/opt/aerial-audit/LAE-DINO-clean/_p2a_20261217/640/data.yaml": "d5ce2c2a025d20da2128c175572414087790a78de3f9379377644f7c7963bfa0",
+  "/opt/aerial-audit/LAE-DINO-clean/_p2a_20261217/960/data.yaml": "ba565ed2f9a35c463f730f240dc33a4a46e16d9795fa75202de2a98735dd88c2"
+ },
+ "versions": {
+  "ultralytics": "8.4.226",
+  "torch": "2.1.2+cu118",
+  "torchvision": "0.16.2+cu118",
+  "numpy": "1.26.4",
+  "pycocotools": "2.0.8"
+ }
+}

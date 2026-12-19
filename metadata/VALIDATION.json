@@ -1,0 +1,53 @@
+{
+  "status": "PASS",
+  "dior": {
+    "primary": {
+      "pool": "lft+zs+yolo",
+      "side": 400,
+      "baseline": "dev800",
+      "default": "lft",
+      "gain": -0.39727804958729696,
+      "ci_low": -0.49179805280994804,
+      "ci_high": -0.290724461149094,
+      "switches": 3479,
+      "harmful": 2919
+    },
+    "pool_conditions": 20,
+    "inventory_decisions": 155040,
+    "original_inventory_count": 15504
+  },
+  "crossed": {
+    "matched_inventories": 12,
+    "crossed_conditions": 6,
+    "verified_summaries_and_contrasts": 189
+  },
+  "scope": "CPU replay of retained numerical evidence. No training or inference is run.",
+  "checked_on": "2026-12-19",
+  "static_checks": {
+    "files": 1791,
+    "bytes": 323481414,
+    "python": 995,
+    "shell": 78,
+    "gzip_logs": 236,
+    "json": 153,
+    "errors": [],
+    "warnings": [],
+    "prior_unpublished_commits": [
+      "b9d9553 Retitle to Protocol-Conditioned Evaluation",
+      "523606d Adopt the six-field protocol framing in the README"
+    ]
+  },
+  "unit_tests": {
+    "passed": 10,
+    "summary": "10 passed in 9.40s"
+  },
+  "npz_metadata_scan": {
+    "sensitive_strings": [],
+    "object_arrays": []
+  },
+  "privacy_scan": {
+    "user_paths": [],
+    "ips": []
+  },
+  "gpu_rerun_performed": false
+}

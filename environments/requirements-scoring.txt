@@ -1,0 +1,3 @@
+# Historical COCO scoring environment, separate from the portable replay.
+pycocotools==2.0.8
+numpy==1.26.4

@@ -1,0 +1,38 @@
+{
+  "d0s1": {
+    "source": "/opt/aerial-audit/LAE-DINO-clean/work_dirs/dota_base_32ep_gdino_20261030/s0/dota_base_32ep_gdino.py",
+    "source_hash": "59623e3285c6765be926f324e7b8cd68844e4ff0072b1f0150321ecd6276d1d9",
+    "config_sha": "505cbdefeab67b9bbe25ce926a8ac95c624d85d3f8166efebba87cad8cfd72f0",
+    "seed": 20261030,
+    "640": "8556da63c5a3048ffeda3a56e731a831ff82fbeb1b38c2a5c82c7f2a38677442",
+    "800": "0e791194f9a2d635fbc5156ea5fd8d0cfce2a825f1c41b62eb0d3c2c24b7e0f4",
+    "1280": "47900804256642d376e3377d5b825ec1791078a25243a8240a20aff7e42f4cea"
+  },
+  "d1s1": {
+    "source": "/opt/aerial-audit/LAE-DINO-clean/work_dirs/dota_scale1024_32ep_gdino_20261030/s0/dota_scale1024_32ep_gdino.py",
+    "source_hash": "b142b839edf4e8ac87be33c6eb5423e17eae0640a4016d24aef025c08929bffb",
+    "config_sha": "e91bbf2c8336bbd0572a626b0db8c47070815d1ea9055d8a706bc509618225df",
+    "seed": 20261030,
+    "640": "0bcb8def4f7d83177d55399c2736271abab7976ed635e2778a33fbc4804e445e",
+    "800": "a8c3f953f96af26dd902e985f31fdc1ec387cf4202af6dd50508fbc104c8a6fa",
+    "1280": "05af69737dcd1c86cfcc8cfae23fe247cc66325b67f15b109204a7c689503524"
+  },
+  "d0s2": {
+    "source": "/opt/aerial-audit/LAE-DINO-clean/work_dirs/dota_base_32ep_gdino_s2_20261106/s0/dota_base_32ep_gdino_s2.py",
+    "source_hash": "f9300f1e7ad781df77aef6df679a15e1c02581b0517b7beafe655689335a0a30",
+    "config_sha": "07c968d04c59d68767b8cf9b104998ee1ed08e2d4f516a27cf4f7614fad4fe36",
+    "seed": 20261031,
+    "640": "8f36c3be69949b6686d04ba2aa66fb99b21d4347bac6ac0a6b064ca4fe6b8962",
+    "800": "d701619b4fb3777eb9cf8f1bc73827faf89b5a27bbdb2749430401082090b31f",
+    "1280": "e9b0178c49f9e4998236c74e9d51caff23f1c77535748d558998d7124094c44e"
+  },
+  "d1s2": {
+    "source": "/opt/aerial-audit/LAE-DINO-clean/work_dirs/dota_scale1024_32ep_gdino_s2_20261106/s0/dota_scale1024_32ep_gdino_s2.py",
+    "source_hash": "f396ec0eb276a1a97cbd35ea5c0a2313ac12c5df12ddafee0abca16baaba503c",
+    "config_sha": "ee9ec33313b81a6fc7ed98ae109cc8c894f11492bca822d6d1e15033e73149a1",
+    "seed": 20261031,
+    "640": "d4d88b60472a2342fd6bd9926439bb1a536833b3a7313a96f05b8d7ac7ef1603",
+    "800": "cd20c1099c6fde1dcd67081e8fec7a935c980cb3e85cbebe7d373d706710110c",
+    "1280": "ece8a18069039c560f47e6920616ffdce4de96667ead8a9724bb7793ec285105"
+  }
+}

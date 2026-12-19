@@ -1,0 +1,98 @@
+{
+  "source_sha256": "d8d7ac93c62408d9693993015c3443a50e27f969f4d4952494f798dff5c6bb83",
+  "scope": "Post-test exploratory removal analysis, fixed dev selection, existing 2000 paired test draws. No new inference or manuscript edit.",
+  "results": {
+    "3_400": {
+      "models": [
+        "L-ft",
+        "L-zs",
+        "ITC"
+      ],
+      "default": "L-ft",
+      "selected_counts": [
+        11004,
+        2664,
+        1836
+      ],
+      "fixed_AP": 51.59532161578265,
+      "policy_AP": 51.496162279404196,
+      "gain": -0.09915933637845598,
+      "ci95": [
+        -0.202439201644275,
+        0.015164208496871542
+      ],
+      "changes_vs_S": 0,
+      "changes_vs_L": 0
+    },
+    "4_400": {
+      "models": [
+        "L-ft",
+        "L-zs",
+        "ITC",
+        "OTA"
+      ],
+      "default": "OTA",
+      "selected_counts": [
+        7742,
+        1534,
+        1614,
+        4614
+      ],
+      "fixed_AP": 52.11289328998596,
+      "policy_AP": 52.64156312131424,
+      "gain": 0.5286698313282798,
+      "ci95": [
+        0.27334211974787725,
+        0.7745449078130632
+      ],
+      "changes_vs_S": 0,
+      "changes_vs_L": 0
+    },
+    "3_800": {
+      "models": [
+        "L-ft",
+        "L-zs",
+        "ITC"
+      ],
+      "default": "L-ft",
+      "selected_counts": [
+        15503,
+        1,
+        0
+      ],
+      "fixed_AP": 62.859966571935374,
+      "policy_AP": 62.859911898041474,
+      "gain": -5.4673893899348514e-05,
+      "ci95": [
+        -7.770575282979308e-05,
+        -3.084401864015263e-05
+      ],
+      "changes_vs_S": 0,
+      "changes_vs_L": 0
+    },
+    "4_800": {
+      "models": [
+        "L-ft",
+        "L-zs",
+        "ITC",
+        "OTA"
+      ],
+      "default": "OTA",
+      "selected_counts": [
+        5046,
+        1,
+        0,
+        10457
+      ],
+      "fixed_AP": 65.14051033337958,
+      "policy_AP": 65.07457634253628,
+      "gain": -0.06593399084330542,
+      "ci95": [
+        -0.193224063964184,
+        0.046769413013079804
+      ],
+      "changes_vs_S": 0,
+      "changes_vs_L": 0
+    }
+  }
+}

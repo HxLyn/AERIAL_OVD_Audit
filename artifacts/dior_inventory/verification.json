@@ -1,0 +1,15 @@
+{
+  "raw_ap_files": 24,
+  "inventories_per_condition": 1048575,
+  "verified_summary_cells": 840,
+  "terms": [
+    "switch",
+    "harm",
+    "benefit",
+    "B",
+    "O",
+    "R",
+    "dev"
+  ],
+  "passed": true
+}

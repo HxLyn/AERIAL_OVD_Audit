@@ -1,0 +1,40 @@
+schema_version: "1.0"
+contract_version: "2.0"
+run_id: R5-20261213-vocud_1280
+experiment_plan_id: JPRS-R5-jobs
+plan_version: R4-supplementary-checklist
+experiment_mode: COMPUTATIONAL_AI
+run_status: SUCCEEDED
+execution_claim: true
+started_at: "2026-12-13T14:06:07+08:00"
+ended_at: "2026-12-13T14:10:52.368331+08:00"
+responsible_role: authorized SSH execution on project host
+inputs:
+  input_locators: [../evidence/r5_registry.csv, ../evidence/inputs.sha]
+  source_or_protocol_locators: [../REPORT_R5.md, ../evidence/score.py]
+  configuration_locators: [../evidence/cfg/vocud_1280_test.py]
+execution:
+  actual_command_or_procedure_locator: ../evidence/logs/vocud_1280.log
+  environment_or_instrument_locator: ../evidence/logs/vocud_1280.log
+  software_or_instrument_versions: [torch-1.10.0+cu113, pycocotools-2.0.8]
+  seeds: [20261213]
+  nondeterminism_notes: [deterministic GPU kernels not assumed]
+hardware_evidence:
+  discovery_source: READ_ONLY_SCAN
+  evidence_locator: ../scan.txt
+  read_only_command: nvidia-smi --query-gpu=index,name,memory.used,memory.total,utilization.gpu --format=csv
+  command_output_locators: [../scan.txt]
+  confirmation_status: PENDING
+  confirmation_locator: null
+evidence:
+  log_locators: [../evidence/logs/vocud_1280.log, ../evidence/logs/p1g1, ../evidence/logs/watch]
+  output_locators: ["../evidence/stats/vocud_1280.json", "../evidence/bootstrap/vocud_1280.npz"]
+  checkpoint_locators: [/opt/aerial-audit/LAE-DINO-clean/weights/lae_dino_swint_lae1m-28ca3a15.pth]
+  checksums_or_stable_ids: [617721cca9f1a520dc185d2d7a835f8a5dbd444de008ec513d57c687bde1d05f, 5c10f147ed29e7f0fd64063a3c8110a8c8ff1114b2e44d3172ab0706e2628326, f7eb68d62fc4e2f038ec247fb83ba8a4cf09f9a4703a284d82a1ad1260b7a96f, caa81466d9ebfcc1e984e44917b88660a4dc0d48f03ec31d122044fd3f2dc47f]
+  warnings: [see original runtime log]
+  primary_observation_available: true
+simulation:
+  usage: NONE
+  result_claim_allowed: false
+termination_reason: exit zero and checked scoring
+integrity_ledger_entry_ids: ["vocabulary"]

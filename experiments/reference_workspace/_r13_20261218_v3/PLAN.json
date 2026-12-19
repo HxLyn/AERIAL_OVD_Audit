@@ -1,0 +1,76 @@
+{
+  "run_id": "R13-GEOMETRY-20261218-v3",
+  "mode": "COMPUTATIONAL_AI",
+  "created": "2026-12-18",
+  "status": "DESIGN_LOCKED_BEFORE_NEW_INFERENCE",
+  "authorization": "User explicitly requested new experiments in priority order. Previously confirmed server research@YOUR_SERVER, 4 RTX3090.",
+  "question": "Do DIOR detector selection effects persist when replacing a 400-pixel content region on an 800-pixel gray canvas with native-size inference or 400-downsampled-then-800-upsampled images?",
+  "evidence": "DIAGNOSTIC. Same previously observed 586 dev and 11738 test images. No new confirmatory geographic holdout.",
+  "models_tie_order": [
+    "lft",
+    "zs",
+    "yolo",
+    "itc"
+  ],
+  "primary_pool": [
+    "lft",
+    "zs",
+    "yolo"
+  ],
+  "secondary_pools": [
+    [
+      "lft",
+      "zs"
+    ],
+    [
+      "lft",
+      "zs",
+      "yolo",
+      "itc"
+    ]
+  ],
+  "transforms": {
+    "reference": "Existing Lanczos4 400 content centered in 800x800 gray128 canvas",
+    "native400": "Exact central 400x400 crop of existing reference. DINO400 tensor. YOLO and ITC receive 416 square with 8px gray borders to meet stride32, predictions shifted back by8. No scaling of content.",
+    "lowres800": "Same exact 400 crop enlarged to800 by OpenCV Lanczos4. No surrounding canvas.",
+    "source800": "Existing full-resolution800 inference for fixed global baseline"
+  },
+  "labels": "Subtract200 from reference coordinates, then multiply by1 or2. Preserve ids, categories, all images and boxes, including existing non-square-image policy. Remove unused segmentations.",
+  "query": "All20 original class names for every image. No short-query claims.",
+  "selection": "Original full-resolution development global winner fixed within each pool. Choose per-inventory winner from target-treatment development AP. Enumerate all15504 five-class inventories. Freeze decisions before new test inference. Report target-treatment global selection too.",
+  "metric": "COCO bbox AP IoU0.50:0.95,101 recall points,max100 per image per category. Exports global top300. Task outcome arithmetic class mean.",
+  "outcomes": [
+    "mean selected-minus-default test AP across15504 inventories",
+    "paired95percentile interval",
+    "switches and harmful switches",
+    "per-model overall class-macroAP",
+    "development selection margins"
+  ],
+  "bootstrap": "2000 paired draws from original P1 image-overlap-cluster-aware test weights, reused identically across treatments and models. Decisions remain fixed in each bootstrap draw.",
+  "controls": "Hold checkpoints, class strings, image ids, low-resolution pixel values, export budgets, NMS settings and scoring implementation fixed. Network input geometry changes as intervention.",
+  "stopping": "Stop affected batch for input/hash mismatch or numerical/coverage/shape failure. Keep logs. No selection or geometry tuning on test AP. Per inference subprocess max4h.",
+  "resources": {
+    "host": "research@YOUR_SERVER",
+    "user_confirmation": "Existing confirmed project hardware profile dated2026-12-08, active user authorization dated2026-12-18",
+    "gpu_concurrency_max": 4,
+    "estimated_disk_GB_max": 80,
+    "external_spend": 0,
+    "environment_changes": false,
+    "batch_dino": 1,
+    "batch_other": 8
+  },
+  "code": {
+    "controller.py": "ec7767ee21d5a2c913b48e27bc14bb2667bb2e37447eeca9dd175b229c61c050",
+    "geometry.py": "e3d3ca59fb7691da1b4fb044ebe71b68d1198c03e58fff80483b43d7e6c17b1a",
+    "r13geometrymeta.py": "50b21ba70648367a7c3a6edead0f1dd8a97375fee5b4c073ccc3dda69b991f2b"
+  },
+  "parent_plan_sha256": "ea8ef1246d089fb1dd736bec9a744709c00705131220e839350de03b79d3bf53",
+  "amendment": {
+    "at": "2026-12-18T10:49:14.109147+08:00",
+    "reason": "v2 passed7/8 smoke conditions but GPU dynamic positions produced logits differing from cached CPU800 positions by up to0.000166. No development or test outcomes scored.",
+    "dino": "Metadata-only identity transform sets scale_factor=(1,1). Pixel arrays and boxes unchanged.",
+    "itc": "Keep official cached-evaluation branches. Rebuild only non-learned CPU sine/cosine positions and anchors for actual416 or800 tensor size. Verify unchanged learned parameter addresses/versions and exact equality of regenerated800 caches.",
+    "evidence_preserved": "v1 and v2 entirely retained. New v3 outputs. Same immutable prepared pixels and labels.",
+    "scientific_design_changed": false
+  }
+}

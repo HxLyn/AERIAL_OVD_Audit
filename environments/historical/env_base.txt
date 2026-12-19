@@ -1,0 +1,6 @@
+/opt/conda/bin/python
+torch No package metadata was found for torch
+ultralytics No package metadata was found for ultralytics
+numpy 1.26.4
+pycocotools No package metadata was found for pycocotools
+mmengine No package metadata was found for mmengine

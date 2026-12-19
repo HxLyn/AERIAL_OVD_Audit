@@ -1,0 +1,66 @@
+{
+  "run_id": "R13-GEOMETRY-20261218-v1",
+  "mode": "COMPUTATIONAL_AI",
+  "created": "2026-12-18",
+  "status": "DESIGN_LOCKED_BEFORE_NEW_INFERENCE",
+  "authorization": "User explicitly requested new experiments in priority order. Previously confirmed server research@YOUR_SERVER, 4 RTX3090.",
+  "question": "Do DIOR detector selection effects persist when replacing a 400-pixel content region on an 800-pixel gray canvas with native-size inference or 400-downsampled-then-800-upsampled images?",
+  "evidence": "DIAGNOSTIC. Same previously observed 586 dev and 11738 test images. No new confirmatory geographic holdout.",
+  "models_tie_order": [
+    "lft",
+    "zs",
+    "yolo",
+    "itc"
+  ],
+  "primary_pool": [
+    "lft",
+    "zs",
+    "yolo"
+  ],
+  "secondary_pools": [
+    [
+      "lft",
+      "zs"
+    ],
+    [
+      "lft",
+      "zs",
+      "yolo",
+      "itc"
+    ]
+  ],
+  "transforms": {
+    "reference": "Existing Lanczos4 400 content centered in 800x800 gray128 canvas",
+    "native400": "Exact central 400x400 crop of existing reference. DINO400 tensor. YOLO and ITC receive 416 square with 8px gray borders to meet stride32, predictions shifted back by8. No scaling of content.",
+    "lowres800": "Same exact 400 crop enlarged to800 by OpenCV Lanczos4. No surrounding canvas.",
+    "source800": "Existing full-resolution800 inference for fixed global baseline"
+  },
+  "labels": "Subtract200 from reference coordinates, then multiply by1 or2. Preserve ids, categories, all images and boxes, including existing non-square-image policy. Remove unused segmentations.",
+  "query": "All20 original class names for every image. No short-query claims.",
+  "selection": "Original full-resolution development global winner fixed within each pool. Choose per-inventory winner from target-treatment development AP. Enumerate all15504 five-class inventories. Freeze decisions before new test inference. Report target-treatment global selection too.",
+  "metric": "COCO bbox AP IoU0.50:0.95,101 recall points,max100 per image per category. Exports global top300. Task outcome arithmetic class mean.",
+  "outcomes": [
+    "mean selected-minus-default test AP across15504 inventories",
+    "paired95percentile interval",
+    "switches and harmful switches",
+    "per-model overall class-macroAP",
+    "development selection margins"
+  ],
+  "bootstrap": "2000 paired draws from original P1 image-overlap-cluster-aware test weights, reused identically across treatments and models. Decisions remain fixed in each bootstrap draw.",
+  "controls": "Hold checkpoints, class strings, image ids, low-resolution pixel values, export budgets, NMS settings and scoring implementation fixed. Network input geometry changes as intervention.",
+  "stopping": "Stop affected batch for input/hash mismatch or numerical/coverage/shape failure. Keep logs. No selection or geometry tuning on test AP. Per inference subprocess max4h.",
+  "resources": {
+    "host": "research@YOUR_SERVER",
+    "user_confirmation": "Existing confirmed project hardware profile dated2026-12-08, active user authorization dated2026-12-18",
+    "gpu_concurrency_max": 4,
+    "estimated_disk_GB_max": 80,
+    "external_spend": 0,
+    "environment_changes": false,
+    "batch_dino": 1,
+    "batch_other": 8
+  },
+  "code": {
+    "geometry.py": "5c4e7db2187577061649e26b1323579ce8c72baf1e3816e04f8cfaf2a9e2f4a9",
+    "controller.py": "b24efa3d2b0ce3c938b84222ee0e88c9f656f82d4c11376e5bfe6deb21b67669"
+  }
+}

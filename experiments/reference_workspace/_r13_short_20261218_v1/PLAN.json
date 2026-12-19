@@ -1,0 +1,69 @@
+{
+  "run_id": "R13-SHORT-QUERY-20261218-v1",
+  "at": "2026-12-18T10:52:08.350405+08:00",
+  "mode": "COMPUTATIONAL_AI",
+  "authorization": "User authorized experiment priorities and deferred geography due unavailable original metadata.",
+  "evidence": "DIAGNOSTIC on previously observed DIOR586 development and11738 test images.",
+  "groups": {
+    "q0": [
+      6,
+      10,
+      16,
+      17,
+      19
+    ],
+    "q1": [
+      3,
+      4,
+      7,
+      12,
+      14
+    ],
+    "q2": [
+      5,
+      8,
+      11,
+      15,
+      20
+    ],
+    "q3": [
+      1,
+      2,
+      9,
+      13,
+      18
+    ]
+  },
+  "group_design": "Four disjoint five-class groups from Python random.Random20261218 permutation, sorted to preserve relative original prompt order. Chosen without AP.",
+  "models_tie_order": [
+    "lft",
+    "zs",
+    "yolo"
+  ],
+  "primary_pool": [
+    "lft",
+    "zs",
+    "yolo"
+  ],
+  "geometry": "Original400 content in800 gray canvas. Unchanged original checkpoints and inference settings.",
+  "query_intervention": "Actually rerun each detector with only the five specified names. Full20 prompt baseline from retained earlier predictions.",
+  "default": "Global full800 development winner over all20 classes. Keep fixed.",
+  "selection": "Argmax of group-average target AP on new short-query dev. Freeze all4 group choices before short-query test inference.",
+  "scoring": "Same COCO AP .50:.95,101recall,maxDets100 per category. Global exported cap300. Local text labels mapped explicitly to original category IDs.",
+  "bootstrap": "Reuse identical2000 paired group-aware test draws. Fixed dev decisions. Report short/full gains, paired change, choice-transfer controls and prompt-performance difference.",
+  "limitations": "Four fixed groups with conditional image uncertainty. Does not cover all15504 inventories or establish geographic transfer.",
+  "resources": {
+    "host": "research@YOUR_SERVER",
+    "gpu_max": 3,
+    "batch_dino": 1,
+    "batch_yolo": 8,
+    "queued_after": "R13_GEOMETRY_v3 resource use",
+    "max_seconds_per_inference": 14400,
+    "external_spend": 0,
+    "environment_changes": false
+  },
+  "code": {
+    "controller.py": "a06039989ad98ba5e97af6e68de1fd7f59a1f99d17ad75aeae17488057d266b8",
+    "prompt.py": "96a734442f6876aa4b468289edfb6bb017ad7f1b4f2ec472169de98c469a5667"
+  }
+}

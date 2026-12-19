@@ -1,0 +1,13 @@
+{
+  "groups": 11725,
+  "counts": {
+    "singleton": 11687,
+    "cross_exact": 23,
+    "inside_exact": 18,
+    "inside_near": 8,
+    "cross_near": 2
+  },
+  "official": 11738,
+  "screened": 11687,
+  "verified_hashes": 24
+}

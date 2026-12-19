@@ -1,0 +1,40 @@
+schema_version: "1.0"
+contract_version: "2.0"
+run_id: R5-20261213-lft560_800
+experiment_plan_id: JPRS-R5-jobs
+plan_version: R4-supplementary-checklist
+experiment_mode: COMPUTATIONAL_AI
+run_status: SUCCEEDED
+execution_claim: true
+started_at: "2026-12-13T14:14:55+08:00"
+ended_at: "2026-12-13T14:16:25.745253+08:00"
+responsible_role: authorized SSH execution on project host
+inputs:
+  input_locators: [../evidence/r5_registry.csv, ../evidence/inputs.sha]
+  source_or_protocol_locators: [../REPORT_R5.md, ../evidence/score.py]
+  configuration_locators: [../evidence/cfg/lft560_800_test.py]
+execution:
+  actual_command_or_procedure_locator: ../evidence/logs/lft560_800.log
+  environment_or_instrument_locator: ../evidence/logs/lft560_800.log
+  software_or_instrument_versions: [torch-1.10.0+cu113, pycocotools-2.0.8]
+  seeds: [20261213]
+  nondeterminism_notes: [deterministic GPU kernels not assumed]
+hardware_evidence:
+  discovery_source: READ_ONLY_SCAN
+  evidence_locator: ../scan.txt
+  read_only_command: nvidia-smi --query-gpu=index,name,memory.used,memory.total,utilization.gpu --format=csv
+  command_output_locators: [../scan.txt]
+  confirmation_status: PENDING
+  confirmation_locator: null
+evidence:
+  log_locators: [../evidence/logs/lft560_800.log, ../evidence/logs/p1g2, ../evidence/logs/watch]
+  output_locators: ["../evidence/stats/lft560_800.json", "../evidence/bootstrap/lft560_800.npz"]
+  checkpoint_locators: [/opt/aerial-audit/LAE-DINO-clean/weights/lae_dino_swint_fintune_dior-e612b298.pth]
+  checksums_or_stable_ids: [b8ace7ff996ec7c26421e8a5e1f6081a7d1cb5abccd0659e7a6d97dcf508cc72, 93772cf1f31fc9a641898d8bf9ee0f647e6546572752751828abefa37c3107ec, 17838422efbd4d5bfadc26c6ef1b2836d41c60954c6987e0ff8d12357888a7a0, 5d48903180f0d372fb244ca3047a5016a67e7d81d2bbda54071b135c8c800712]
+  warnings: [see original runtime log]
+  primary_observation_available: true
+simulation:
+  usage: NONE
+  result_claim_allowed: false
+termination_reason: exit zero and checked scoring
+integrity_ledger_entry_ids: ["canvas"]

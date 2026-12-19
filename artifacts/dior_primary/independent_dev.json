@@ -1,0 +1,10 @@
+{
+  "lock": "1403ddd211eb63fcc072f355d3c37f803d1c13116c80cd49f3405d37d5588b9c",
+  "local_hashes": 55,
+  "legacy_rematch_max_error": 0.0,
+  "ap_checks": 540,
+  "numpy_max_error": 9.805489753489383e-13,
+  "matched_draws": 2000,
+  "decision_rows": 93072,
+  "lower_checks": 1008
+}

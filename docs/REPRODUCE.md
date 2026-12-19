@@ -1,90 +1,57 @@
-# Reproduction guide
+# Reproducing the analyses
 
-All paths below are relative to this release. `DATA_ROOT` is the directory that
-contains the public benchmarks (`DIOR/`, `DOTAv2/`, `FAIR1M/`, `VisDrone/`), and
-`DUMPS` is the directory containing the prediction dumps.
+## Portable numerical replay
 
-## 1. Dump-based AP (no GPU)
+Install `requirements.txt` in a fresh Python environment and run from the repository root
 
 ```bash
-python code/tools/perclass_ap.py \
-  --ann $DATA_ROOT/DIOR/DIOR_val.json \
-  --pkl $DUMPS/fill_20261207/lae1m_zs_dior_d05_gray.pkl \
-  --out /tmp/aerial_ovd_eval --tag _zs_gray
+python -m pytest -q
+python scripts/reproduce_results.py --out outputs/replay
 ```
 
-`perclass_ap.py` uses the official `pycocotools.cocoeval.COCOeval` and prints
-per-class AP and the class mean. For DIOR base/novel splits, add
-`--splits metadata/supaf_splits_20261118.json`.
+Choose a new output directory. The command writes `candidate_pools.csv`, `inventory_decisions.csv.gz`, `crossed_results.json` and `verification.json`.
 
-## 2. Fill control (Table 2 / supplement Table S2)
+AP values are percentage points. Development choices use the first candidate within 1e-10 of the largest mean. Test arrays contain the observed sample at index 0 and paired bootstrap draws afterward. Decisions remain fixed across test draws. Intervals condition on the saved development decisions, candidate pool, input protocol and sampled image groups.
 
-Evaluate the `_d05` gray, black, and mirrored dumps for the four detectors.
-The gray baseline must be the `pad_gray_d05` geometry, not the original
-`d=1.0` images.
+This replay starts from retained class AP arrays. Original scoring, grouped matching, bootstrap and sensitivity source is under `experiments/`. Repeating detector training and prediction export requires model-specific environments and data.
 
-Expected gray / black / mirrored AP:
+## Raw experiment setup
 
-| Detector | Gray | Black | Mirrored |
-|---|---:|---:|---:|
-| LAE-1M ZS | 63.44 | 62.64 | 31.70 |
-| LAE-1M L-ft | 65.33 | 64.48 | 35.25 |
-| GDINO-init | 25.10 | 25.23 | 10.67 |
-| Faster R-CNN | 46.11 | 45.12 | 21.90 |
+Use Linux and NVIDIA CUDA for the archived model workflows. Keep model environments separate.
 
-Black − gray: −0.80 / −0.85 / +0.13 / −0.99 AP.
-
-## 3. FAIR1M true LAE-1M zero-shot
+1. Download data from [official dataset sources](DATA.md) and weights from [author sources](MODELS.md).
+2. Check out LAE-DINO at `6d019eaf5e89e0cb283951ee6ecda60d8651ad78`. Apply `third_party/runtime/lae-dino.patch` from that checkout root. Copy `third_party/runtime/lae-overlay/` into the checkout while preserving relative paths.
+3. Use the ITC and OpenRSD revisions listed in `environments/README.md`. Set up YOLO-World and OTA with their own dependencies. The OTA runtime source used by the adapter is under `third_party/runtime/ota-engine/`.
+4. Recreate the config data layout, including `data/LAE-FOD/annotations/` and `data/LAE-FOD/images/`. Follow retained split records and conversion code. Use parent-separated DOTAv2 assignments for the current DOTA results.
+5. Materialize archived sources to a new directory.
 
 ```bash
-export AERIAL_OVD_ROOT=/path/to/LAE-DINO-clean
-export AERIAL_OVD_DATA=$DATA_ROOT
-export AERIAL_OVD_BASE_CONFIG=$AERIAL_OVD_ROOT/zs_visdrone_20261122_val/t800/20261123_020044/vis_data/config.py
-bash scripts/run_fair1m_zs.sh
+python scripts/materialize_workspace.py   --workspace /path/to/LAE-DINO-clean   --conda-root /path/to/conda   --data-root /path/to/LAE-DINO
 ```
 
-Expected AP **34.39** (34.386486); dump SHA-256
-`a773f1ed1487013bdcfbb09367b95ae1b03f7dd57467a99ab06b820686eb569d`.
-The earlier `fair1m_ctrl_800.pkl` is an 8-epoch fine-tune and is not a
-zero-shot result.
+The helper copies source files and substitutes normalized roots. Install the upstream checkout/overlay into that workspace. Inspect additional weight, encoder and data paths in the selected config. The helper does not download dependencies or start jobs.
 
-## 4. Scale matrix and Table 5
+## Entry points and historical checks
+
+Training launchers and generated configs are mapped in `EXPERIMENTS.md`. The model frameworks provide the underlying entry points, for example
 
 ```bash
-python code/tools/perclass_ap.py \
-  --ann $DATA_ROOT/DOTAv2/DOTAv2_val.json \
-  --pkl $DUMPS/sweep5/lae_d0_t896.pkl \
-  --out /tmp/aerial_ovd_eval --tag _d0_t896
+python mmdetection_lae/tools/train.py /path/to/generated_config.py
+python mmdetection_lae/tools/test.py /path/to/eval_config.py /path/to/checkpoint.pth
 ```
 
-Expected values are in supplement Table S1 and main Table 5. The D1−D0
-difference at S=1280 is 4.64 AP for the exact two-seed mean; the archived
-seed-1 pair gives 5.28 AP. Seed-2 per-image dumps are not all archived.
+Use the task configuration identified by the experiment map. DIOR/ITC/OTA adapters and query/geometry workers retain task-specific dispatch and argument parsing.
 
-## 5. Oracle injection
+Archived controllers contain historical input hashes, plan seals, GPU assignments and resume markers. Normalization changes file bytes. For a new raw run, create a new run directory and generate a plan with hashes of the actual files and inputs. Preserve development selection before test inference. Historical seals remain evidence of original execution and cannot validate altered public bytes. The public SHA256 manifest validates release files.
 
-```bash
-python code/tools/a4_inject_miss_miss.py \
-  --gt $DATA_ROOT/DOTAv2/DOTAv2_val.json \
-  --pkl $DUMPS/sweep5/lae_d1_t1152.pkl \
-  --instances instances.csv \
-  --score-thr 0.0 --match-thr 0.3 \
-  --out /tmp/a4_miss_miss.json
-```
+## Validation boundary
 
-Expected baseline 59.55 AP; only-1024 injection 60.71 (+1.17); both-missed
-injection 70.76 (+11.21); no-box / low-IoU / wrong-class 67.97 / 62.09 / 60.31.
+Release preparation verified numerical replay and source/static checks. Training and GPU inference were not rerun. Model-specific setup and raw reruns require validation in the target environment. Original executions and corrections are documented by retained logs.
 
-## 6. Pre-training overlap
+## OTA tokenizer setup
 
-```bash
-python code/tools/check_pretrain_overlap.py --root $DATA_ROOT
-```
+Download the SigLIP2 directory specified in the archived configuration, including tokenizer JSON files and the model file. The historical adapter runs from its own directory with assets under ckpts/. Run prepare_tokens.py there to create compat_siglip/ before calling the adapter. This conversion handles the tokenizer merge representation used by the recorded runtime. It contains no learned weights. Check the resulting token IDs against reference_tokens.json and the run's actual class order.
 
-Expected: DIOR 68.4% train / 0% val; DOTAv2 83.7% train / 0% val; FAIR1M
-100% / 100%. Matching is by exact file basename and is a lower bound.
+The archived OTA-L configuration references dinov3_vits16_pretrain_lvd1689m-08c60483.pth as an initialization resource. Follow the archived configuration and strict checkpoint loading, rather than inferring an encoder filename from the detector's L suffix.
 
-## 7. Six-field card
-
-See `docs/SIX_FIELD_TEMPLATE.md`. A worked DIOR example is in the manuscript
-Table 3.
+For historical DIOR acquisition helpers, set DIOR_TEST_ARCHIVE to the local test ZIP obtained through official dataset instructions. No benchmark download occurs during CPU replay.

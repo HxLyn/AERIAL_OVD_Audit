@@ -1,0 +1,231 @@
+{
+  "sources": [
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/dev/lft400.score.npz",
+      "sha256": "aa6ab4f4f95955ea58e47d39c0f4dd5884b08a63e93b5fbf07ce128ea728f650",
+      "stored_shape": [
+        2001,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/dev/lft560.score.npz",
+      "sha256": "310dc6d7322e0c769a2c25ed1cd21b1914f81169ac2db1560e1f97fe48f15447",
+      "stored_shape": [
+        2001,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/dev/lft800.score.npz",
+      "sha256": "09a9bbd6e300c63465a1f9e6aad9b00f84cbfb510cfa556461b6d94bf3f45749",
+      "stored_shape": [
+        2001,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/dev/zs400.score.npz",
+      "sha256": "746f5ed92742ab25a0915867dbc4193b72df8a07e477daf841845faf816a403b",
+      "stored_shape": [
+        2001,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/dev/zs560.score.npz",
+      "sha256": "adeee7fde214b2676d8d728390d909254ee847152e1b4ca05e085a07c4f92714",
+      "stored_shape": [
+        2001,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/dev/zs800.score.npz",
+      "sha256": "11d29bbfe0317e031cf4a6ea79cdc158a64b07c910d841c561bc25c80bbc8b11",
+      "stored_shape": [
+        2001,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/dev/yolo400.score.npz",
+      "sha256": "ac1fe354da6ae7c039bbd2955d8f371789b95d297a2740d50901ee64bb06dcaa",
+      "stored_shape": [
+        2001,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/dev/yolo560.score.npz",
+      "sha256": "af1d1e025c97e820343d3562bb501a2371788b8df340ae0b2cfc2df589562f98",
+      "stored_shape": [
+        2001,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/dev/yolo800.score.npz",
+      "sha256": "b79c36d4ac9ae39f6d66dc1c7edb75ade0269155c581ce9e0fb78372165abf40",
+      "stored_shape": [
+        2001,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1b_20261217/dev/itc400.score.npz",
+      "sha256": "b532491e2daa7045bdf1e89d49fb3427d03fd9641396097e992ac13db2cbc5f6",
+      "stored_shape": [
+        2001,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1b_20261217/dev/itc800.score.npz",
+      "sha256": "449cc6ecb77dcf95dd0981cabb9256304c27e92cd99cfe8b081c70584c187317",
+      "stored_shape": [
+        2001,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/test/lft400.score.npz",
+      "sha256": "d031a717808f05e5bc200896e147ac4125671d2ce6fdfefb52212583c63fc7ae",
+      "stored_shape": [
+        4003,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/test/lft560.score.npz",
+      "sha256": "767a7d3abe483fab2b35f844b4d76e1be3ae90165559c04f16581d2a58361f4e",
+      "stored_shape": [
+        4003,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/test/lft800.score.npz",
+      "sha256": "8806fbcc232208ea0d934c43f630fcf92788e4c7f87ae11abe5c490ec5361dec",
+      "stored_shape": [
+        4003,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/test/zs400.score.npz",
+      "sha256": "01ff389f07eab67b4cbabad30a1d7b78d4d341695a70398a662954a4ea6ce4bc",
+      "stored_shape": [
+        4003,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/test/zs560.score.npz",
+      "sha256": "6779863aa9c6e74ea43fc818aad37d476d0118e0117c3360df066e7f83116ac7",
+      "stored_shape": [
+        4003,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/test/zs800.score.npz",
+      "sha256": "cc3288386ccabe4fb6b42f69b4bbe2bfae15879482443626548ded82ada8c28a",
+      "stored_shape": [
+        4003,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/test/yolo400.score.npz",
+      "sha256": "8d9b410e4fb55ff37888da027fe1c85c3de5fad50a82d239b3bed6db19a822e1",
+      "stored_shape": [
+        4003,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/test/yolo560.score.npz",
+      "sha256": "31b3d19056d5d0c385c8b5fbc1002961cc815e794f8048f8d2c235f1c717b405",
+      "stored_shape": [
+        4003,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/test/yolo800.score.npz",
+      "sha256": "e05a19e66aa823841e43e7c49ef65d155c82a977b4a319d861df2c43893ff259",
+      "stored_shape": [
+        4003,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1b_20261217/test/itc400.score.npz",
+      "sha256": "ad28a8e288fa8f78af51859ff20c061d6b3a29acd521c677229923fd6d46e403",
+      "stored_shape": [
+        4003,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1b_20261217/test/itc800.score.npz",
+      "sha256": "f3c9203cc44fff9191025755b41cf81717b13823b1d4a9ea80032f73e2c06848",
+      "stored_shape": [
+        4003,
+        20
+      ],
+      "export_rows": "0:2001"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/test/analysis.json",
+      "sha256": "554860a28325760d9a8ab741f89e6394ceaeba794a564fcb57c7ec81ecda1b9b",
+      "export_file": "original_analysis.json"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1b_20261217/test/analysis400.json",
+      "sha256": "58e9fc251de3988793bf34cedbaefa4fb46afcf7f582e7a76fa2534696a85b91",
+      "export_file": "original_itc400.json"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/dev/decisions.csv",
+      "sha256": "63c90dcd6c933b2e6379749cf79ab0e5fce5f36d5c346c4d39ddf19bdb162fa5",
+      "export_file": "original_dev_decisions.csv"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/design.json",
+      "sha256": "29bcd680b3bd3e9df4eddd5b1acce5a9a66466da3914732a5abbdc84409ae0a0",
+      "export_file": "original_design.json"
+    },
+    {
+      "file": "/opt/aerial-audit/LAE-DINO-clean/_p1_20261217/dev/lock.json",
+      "sha256": "1403ddd211eb63fcc072f355d3c37f803d1c13116c80cd49f3405d37d5588b9c",
+      "export_file": "original_dev_lock.json"
+    }
+  ],
+  "export_sha256": "2803b3410244e4001c28b4eadcfa94e93b99d0eb24a4e5d3616fc464e9659f02",
+  "ap_units": "percentage_points",
+  "rows": "point, then2000samepaired bootstrap draws",
+  "scope": "Numerical Table3 reproduction from retained per-class AP arrays. Excludes raw images, predictions and checkpoints."
+}

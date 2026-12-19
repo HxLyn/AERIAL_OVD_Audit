@@ -1,0 +1,18 @@
+{
+  "version":"1.0", "mode":"COMPUTATIONAL_AI", "dev_images":586, "test_expected":11738,
+  "canvas":800, "content":[800,560,400], "primary_content":400, "padding":128,
+  "primary":"Task-aware minus Global, mean test AP gain over all 15504 five-class subsets, content 400; fixed three-model pool",
+  "tie_epsilon_ap":1e-10,"bootstrap":{"draws":2000,"min_valid":1900,"dev_seed":2026121501,"test_seed":2026121502,"generator":"PCG64","quantile":"linear"},
+  "models_tie_order":["L-ft","ZS","YOLOv8s-Worldv2"],
+  "weights_sha256":{
+    "L-ft":"17838422efbd4d5bfadc26c6ef1b2836d41c60954c6987e0ff8d12357888a7a0",
+    "ZS":"f7eb68d62fc4e2f038ec247fb83ba8a4cf09f9a4703a284d82a1ad1260b7a96f",
+    "YOLOv8s-Worldv2":"9b2c17ab6124a913e9b3a5c170617920d91b0f01111a8479da69f00e2cf27792"},
+  "tasks":[
+    ["T1","aviation",[1,2]], ["T2","maritime",[8,4]], ["T3","road infrastructure",[9,6,13,15]],
+    ["T4","transport hubs",[2,4,14]], ["T5","sports facilities",[5,7,3,10,12,17]],
+    ["T6","industrial facilities",[18,19,11,20]], ["T7","multimodal transport (exploratory)",[1,2,4,8,16]],
+    ["T8","urban landmarks (detection only)",[9,10,14,6]]],
+  "test_ids_sha256":"8318f41a98ec7627a892bdb1a412675956fc99cffb95c9303442f466e1dfe0c6",
+  "test_zip_sha256_from_R6":"9a91b6eb8af70fd1c8052564f4bd504c26b8be14d587fa1fddd1e741a43cf4c7"
+}

@@ -1,0 +1,183 @@
+{
+  "version": "2.0.0",
+  "weights_included": false,
+  "hash_scope": "Hashes identify experiment input files where recorded. They do not establish upstream provenance or absence of training exposure.",
+  "models": [
+    {
+      "id": "zs",
+      "name": "LAE-DINO ZS",
+      "filename": "lae_dino_swint_lae1m-28ca3a15.pth",
+      "source_repository": "https://github.com/jaychempan/LAE-DINO",
+      "download_url": "https://huggingface.co/ML4Sustain/LAE-DINO/tree/main/checkpoints",
+      "role": "primary",
+      "artifact_kind": "external_weight",
+      "experiment_sha256": "f7eb68d62fc4e2f038ec247fb83ba8a4cf09f9a4703a284d82a1ad1260b7a96f",
+      "notes": ""
+    },
+    {
+      "id": "lft",
+      "name": "LAE-DINO DIOR fine-tuned",
+      "filename": "lae_dino_swint_fintune_dior-e612b298.pth",
+      "source_repository": "https://github.com/jaychempan/LAE-DINO",
+      "download_url": "https://huggingface.co/ML4Sustain/LAE-DINO/tree/main/checkpoints",
+      "role": "primary",
+      "artifact_kind": "external_weight",
+      "experiment_sha256": "17838422efbd4d5bfadc26c6ef1b2836d41c60954c6987e0ff8d12357888a7a0",
+      "notes": "Keep the upstream spelling fintune. Upstream development-image and checkpoint-selection exposure is unresolved."
+    },
+    {
+      "id": "itc",
+      "name": "ITC-OVAD",
+      "filename": "itc_ovad_lae1m.pth",
+      "source_repository": "https://github.com/GT-Wei/ITC-OVAD",
+      "download_url": "https://huggingface.co/Guoting/ITC-OVAD/tree/main",
+      "role": "expansion",
+      "artifact_kind": "external_weight",
+      "experiment_sha256": "8f86c9f38bf9aa8b09d0cf87900194b02ba1e9f1854f471c433a7c374cb64c59",
+      "notes": ""
+    },
+    {
+      "id": "ota",
+      "name": "OTA-Det-L",
+      "filename": "OTA-Det-L.pth",
+      "source_repository": "https://github.com/GT-Wei/OTA-Det",
+      "download_url": "https://pan.baidu.com/s/1Qm1pT2zqe78ebCfeMLG8mQ?pwd=qq78",
+      "role": "expansion",
+      "artifact_kind": "external_weight",
+      "experiment_sha256": "df0b8c015c5bf48b186400452ff56fb2cbb65a094f256e5d5b3349d17d70bc42",
+      "notes": "Author download code qq78. The experiment used a separately distributed ModelScope copy approved by the project owner. This hash identifies that file. Byte equivalence to the author download has not been established. OTA-Mix includes DIOR-RSVG and exposure is unresolved."
+    },
+    {
+      "id": "worlds",
+      "name": "YOLO-World-v2 S",
+      "filename": "yolov8s-worldv2.pt",
+      "source_repository": "https://github.com/AILab-CVC/YOLO-World",
+      "download_url": "https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8s-worldv2.pt",
+      "role": "primary",
+      "artifact_kind": "external_weight",
+      "experiment_sha256": "9b2c17ab6124a913e9b3a5c170617920d91b0f01111a8479da69f00e2cf27792",
+      "notes": "Ultralytics distribution used for the original pool."
+    },
+    {
+      "id": "worldl",
+      "name": "YOLO-World v2.1 L",
+      "filename": "l_stage2-b3e3dc3f.pth",
+      "source_repository": "https://github.com/AILab-CVC/YOLO-World",
+      "download_url": "https://huggingface.co/wondervictor/YOLO-World-V2.1/resolve/main/l_stage2-b3e3dc3f.pth",
+      "role": "diagnostic",
+      "artifact_kind": "external_weight",
+      "experiment_sha256": "b3e3dc3fdc654b72dd35dcb4743fe4670718f510798729a057fa457fda4a83f6",
+      "notes": ""
+    },
+    {
+      "id": "yoloe",
+      "name": "YOLOE v8s segmentation checkpoint",
+      "filename": "yoloe-v8s-seg.pt",
+      "source_repository": "https://github.com/THU-MIG/yoloe",
+      "download_url": "https://github.com/ultralytics/assets/releases/download/v8.3.0/yoloe-v8s-seg.pt",
+      "role": "diagnostic",
+      "artifact_kind": "external_weight",
+      "experiment_sha256": null,
+      "notes": "Only horizontal detection boxes were scored."
+    },
+    {
+      "id": "mobileclip",
+      "name": "MobileCLIP text support",
+      "filename": "mobileclip_blt.ts",
+      "source_repository": "https://github.com/THU-MIG/yoloe",
+      "download_url": "https://github.com/ultralytics/assets/releases/download/v8.3.0/mobileclip_blt.ts",
+      "role": "auxiliary",
+      "artifact_kind": "external_weight",
+      "experiment_sha256": null,
+      "notes": ""
+    },
+    {
+      "id": "grounding",
+      "name": "Grounding DINO Swin-T initialization",
+      "filename": "groundingdino_swint_ogc_mmdet-822d7e9d.pth",
+      "source_repository": "https://github.com/open-mmlab/mmdetection",
+      "download_url": "https://download.openmmlab.com/mmdetection/v3.0/grounding_dino/groundingdino_swint_ogc_mmdet-822d7e9d.pth",
+      "role": "training_initialization",
+      "artifact_kind": "external_weight",
+      "experiment_sha256": null,
+      "notes": "Follow the MMDetection official model-zoo link for this exact filename."
+    },
+    {
+      "id": "bert",
+      "name": "BERT uncased tokenizer and encoder",
+      "filename": "bert-base-uncased",
+      "source_repository": "https://github.com/jaychempan/LAE-DINO",
+      "download_url": "https://huggingface.co/google-bert/bert-base-uncased",
+      "role": "auxiliary",
+      "artifact_kind": "model_directory",
+      "experiment_sha256": null,
+      "notes": ""
+    },
+    {
+      "id": "clip",
+      "name": "OpenAI CLIP ViT-B/32",
+      "filename": "ViT-B-32.pt",
+      "source_repository": "https://github.com/openai/CLIP",
+      "download_url": "https://github.com/openai/CLIP",
+      "role": "auxiliary",
+      "artifact_kind": "external_weight",
+      "experiment_sha256": "40d365715913c9da98579312b702a82c18be219cc2a73407c4526f58eba950af",
+      "notes": "Use the official CLIP loader for ViT-B/32."
+    },
+    {
+      "id": "world_clip",
+      "name": "YOLO-World CLIP text encoder",
+      "filename": "clip-vit-base-patch32",
+      "source_repository": "https://github.com/AILab-CVC/YOLO-World",
+      "download_url": "https://huggingface.co/openai/clip-vit-base-patch32",
+      "role": "auxiliary",
+      "artifact_kind": "model_directory",
+      "experiment_sha256": null,
+      "notes": ""
+    },
+    {
+      "id": "dinov3",
+      "name": "DINOv3 backbone",
+      "filename": "dinov3_vits16_pretrain_lvd1689m-08c60483.pth",
+      "source_repository": "https://github.com/facebookresearch/dinov3",
+      "download_url": "https://github.com/facebookresearch/dinov3",
+      "role": "auxiliary",
+      "artifact_kind": "model_directory",
+      "experiment_sha256": null,
+      "notes": "Exact initialization resource referenced by the archived OTA-L configuration. Follow the adapter/configuration and Meta access/licence terms. The trained OTA checkpoint is loaded strictly afterward."
+    },
+    {
+      "id": "siglip2",
+      "name": "SigLIP2 text backbone",
+      "filename": "ViT-B-16-SigLIP2-512",
+      "source_repository": "https://github.com/GT-Wei/OTA-Det",
+      "download_url": "https://huggingface.co/timm/ViT-B-16-SigLIP2-512",
+      "role": "auxiliary",
+      "artifact_kind": "model_directory",
+      "experiment_sha256": null,
+      "notes": ""
+    },
+    {
+      "id": "openrsd",
+      "name": "OpenRSD diagnostic resources",
+      "filename": "see_author_model_zoo",
+      "source_repository": "https://github.com/floatingstarZ/OpenRSD",
+      "download_url": "https://github.com/floatingstarZ/OpenRSD",
+      "role": "diagnostic",
+      "artifact_kind": "model_directory",
+      "experiment_sha256": null,
+      "notes": "Support embeddings and trained detector are separate author downloads."
+    },
+    {
+      "id": "dota_outputs",
+      "name": "D0/D1 and Y640/Y960 study-trained checkpoints",
+      "filename": "generated_by_training",
+      "source_repository": "https://github.com/jaychempan/LAE-DINO",
+      "download_url": null,
+      "role": "study_output",
+      "artifact_kind": "study_output",
+      "experiment_sha256": null,
+      "notes": "Train using supplied configs and seeds. No external download is claimed for study outputs."
+    }
+  ]
+}

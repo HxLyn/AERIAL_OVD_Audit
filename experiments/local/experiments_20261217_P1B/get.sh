@@ -1,0 +1,2 @@
+ls -l; mkdir -p weights logs; nohup bash -c 'cd weights && curl -fsSL --connect-timeout 20 --max-time 900 --retry 3 -o itc_ovad_lae1m.pth.part https://huggingface.co/Guoting/ITC-OVAD/resolve/main/itc_ovad_lae1m.pth && sha256sum itc_ovad_lae1m.pth.part && echo "8f86c9f38bf9aa8b09d0cf87900194b02ba1e9f1854f471c433a7c374cb64c59  itc_ovad_lae1m.pth.part" | sha256sum -c - && mv -n itc_ovad_lae1m.pth.part itc_ovad_lae1m.pth' >logs/get_itc.log 2>&1 </dev/null & echo $!
+ls ~/.cache/clip/; ls ITC-OVAD; ls OpenRSD; ls ../_p1_20261217/dev; ls ../_p1_20261217/canvas

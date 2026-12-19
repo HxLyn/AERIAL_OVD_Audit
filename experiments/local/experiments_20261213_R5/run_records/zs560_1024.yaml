@@ -1,0 +1,40 @@
+schema_version: "1.0"
+contract_version: "2.0"
+run_id: R5-20261213-zs560_1024
+experiment_plan_id: JPRS-R5-jobs
+plan_version: R4-supplementary-checklist
+experiment_mode: COMPUTATIONAL_AI
+run_status: SUCCEEDED
+execution_claim: true
+started_at: "2026-12-13T14:13:42+08:00"
+ended_at: "2026-12-13T14:17:24.072511+08:00"
+responsible_role: authorized SSH execution on project host
+inputs:
+  input_locators: [../evidence/r5_registry.csv, ../evidence/inputs.sha]
+  source_or_protocol_locators: [../REPORT_R5.md, ../evidence/score.py]
+  configuration_locators: [../evidence/cfg/zs560_1024_test.py]
+execution:
+  actual_command_or_procedure_locator: ../evidence/logs/zs560_1024.log
+  environment_or_instrument_locator: ../evidence/logs/zs560_1024.log
+  software_or_instrument_versions: [torch-1.10.0+cu113, pycocotools-2.0.8]
+  seeds: [20261213]
+  nondeterminism_notes: [deterministic GPU kernels not assumed]
+hardware_evidence:
+  discovery_source: READ_ONLY_SCAN
+  evidence_locator: ../scan.txt
+  read_only_command: nvidia-smi --query-gpu=index,name,memory.used,memory.total,utilization.gpu --format=csv
+  command_output_locators: [../scan.txt]
+  confirmation_status: PENDING
+  confirmation_locator: null
+evidence:
+  log_locators: [../evidence/logs/zs560_1024.log, ../evidence/logs/overlap1, ../evidence/logs/watch]
+  output_locators: ["../evidence/stats/zs560_1024.json", "../evidence/bootstrap/zs560_1024.npz"]
+  checkpoint_locators: [/opt/aerial-audit/LAE-DINO-clean/weights/lae_dino_swint_lae1m-28ca3a15.pth]
+  checksums_or_stable_ids: [89a6b7dd5e87b31958dc131d9a45e96e544f5a4cea333b43f71faff2e8f8cf99, 30378b7115c49af0da796abce01391327dd1232513fb0d5884075c6c1e3bc8c5, f7eb68d62fc4e2f038ec247fb83ba8a4cf09f9a4703a284d82a1ad1260b7a96f, 4b0857dc5a3953db986ddbdfa061ca0032cb4eaf9ebd98b65530413b7ce40e91]
+  warnings: [see original runtime log]
+  primary_observation_available: true
+simulation:
+  usage: NONE
+  result_claim_allowed: false
+termination_reason: exit zero and checked scoring
+integrity_ledger_entry_ids: ["canvas"]

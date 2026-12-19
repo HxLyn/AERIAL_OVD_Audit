@@ -1,0 +1,40 @@
+schema_version: "1.0"
+contract_version: "2.0"
+run_id: R5-20261213-vocu_800
+experiment_plan_id: JPRS-R5-jobs
+plan_version: R4-supplementary-checklist
+experiment_mode: COMPUTATIONAL_AI
+run_status: SUCCEEDED
+execution_claim: true
+started_at: "2026-12-13T14:05:43+08:00"
+ended_at: "2026-12-13T14:08:14.269543+08:00"
+responsible_role: authorized SSH execution on project host
+inputs:
+  input_locators: [../evidence/r5_registry.csv, ../evidence/inputs.sha]
+  source_or_protocol_locators: [../REPORT_R5.md, ../evidence/score.py]
+  configuration_locators: [../evidence/cfg/vocu_800_test.py]
+execution:
+  actual_command_or_procedure_locator: ../evidence/logs/vocu_800.log
+  environment_or_instrument_locator: ../evidence/logs/vocu_800.log
+  software_or_instrument_versions: [torch-1.10.0+cu113, pycocotools-2.0.8]
+  seeds: [20261213]
+  nondeterminism_notes: [deterministic GPU kernels not assumed]
+hardware_evidence:
+  discovery_source: READ_ONLY_SCAN
+  evidence_locator: ../scan.txt
+  read_only_command: nvidia-smi --query-gpu=index,name,memory.used,memory.total,utilization.gpu --format=csv
+  command_output_locators: [../scan.txt]
+  confirmation_status: PENDING
+  confirmation_locator: null
+evidence:
+  log_locators: [../evidence/logs/vocu_800.log, ../evidence/logs/overlap0, ../evidence/logs/watch]
+  output_locators: ["../evidence/stats/vocu_800.json", "../evidence/bootstrap/vocu_800.npz"]
+  checkpoint_locators: [/opt/aerial-audit/LAE-DINO-clean/weights/lae_dino_swint_lae1m-28ca3a15.pth]
+  checksums_or_stable_ids: [a9ea92352f88a0a3bebced462e076bf147cac6a3613ee2fd1be3b345370f01df, 5c10f147ed29e7f0fd64063a3c8110a8c8ff1114b2e44d3172ab0706e2628326, f7eb68d62fc4e2f038ec247fb83ba8a4cf09f9a4703a284d82a1ad1260b7a96f, 07eb5590ab860746397edcc6b15ebe0c6c843190f733f9ff78638d0d163917b2]
+  warnings: [see original runtime log]
+  primary_observation_available: true
+simulation:
+  usage: NONE
+  result_claim_allowed: false
+termination_reason: exit zero and checked scoring
+integrity_ledger_entry_ids: ["vocabulary"]

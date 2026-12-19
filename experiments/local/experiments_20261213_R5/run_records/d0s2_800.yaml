@@ -1,0 +1,40 @@
+schema_version: "1.0"
+contract_version: "2.0"
+run_id: R5-20261213-d0s2_800
+experiment_plan_id: JPRS-R5-jobs
+plan_version: R4-supplementary-checklist
+experiment_mode: COMPUTATIONAL_AI
+run_status: SUCCEEDED
+execution_claim: true
+started_at: "2026-12-13T13:52:07+08:00"
+ended_at: "2026-12-13T13:56:47.234427+08:00"
+responsible_role: authorized SSH execution on project host
+inputs:
+  input_locators: [../evidence/r5_registry.csv, ../evidence/inputs.sha]
+  source_or_protocol_locators: [../REPORT_R5.md, ../evidence/score.py]
+  configuration_locators: [../evidence/cfg/d0s2_800.py]
+execution:
+  actual_command_or_procedure_locator: ../evidence/logs/d0s2_800.log
+  environment_or_instrument_locator: ../evidence/logs/d0s2_800.log
+  software_or_instrument_versions: [torch-2.1.2+cu118, pycocotools-2.0.8]
+  seeds: [20261031]
+  nondeterminism_notes: [deterministic GPU kernels not assumed]
+hardware_evidence:
+  discovery_source: READ_ONLY_SCAN
+  evidence_locator: ../scan.txt
+  read_only_command: nvidia-smi --query-gpu=index,name,memory.used,memory.total,utilization.gpu --format=csv
+  command_output_locators: [../scan.txt]
+  confirmation_status: PENDING
+  confirmation_locator: null
+evidence:
+  log_locators: [../evidence/logs/d0s2_800.log, ../evidence/logs/g2, ../evidence/logs/watch]
+  output_locators: ["../evidence/stats/d0s2_800.json", "../evidence/bootstrap/d0s2_800.npz"]
+  checkpoint_locators: [/opt/aerial-audit/LAE-DINO-clean/work_dirs/dota_base_32ep_gdino_s2_20261106/s0/epoch_32.pth]
+  checksums_or_stable_ids: [8321c49ef5b002ec2eb5c9a1e16f446c1485d0a23696add4b97b70b06636cf52, 284598d7db27e34341bf9ca5969035849854065f885d5841cd4107387b551330, a6e642d829609660fee911c0cb6090607574b861d3137539dfa359c431c5e0b3, 33995e983599b04c0bca91f402f3524337b0074c77fd74e56b155bc484d8e337]
+  warnings: [see original runtime log]
+  primary_observation_available: true
+simulation:
+  usage: NONE
+  result_claim_allowed: false
+termination_reason: exit zero and checked scoring
+integrity_ledger_entry_ids: ["dota_paired", "dota_strata", "cap"]

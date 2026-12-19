@@ -1,0 +1,143 @@
+schema_version: "1.0"
+contract_version: "2.0"
+ledger_id: R5-20261213
+experiment_plan_id: JPRS-R5-jobs
+status: DRAFT
+entries:
+  - result_id: dota_paired
+    claim_scope: "fixed tile analysis; prefix resampling only"
+    result_type: PRIMARY
+    source_type: OBSERVED_RUN
+    evidence_label: EXECUTED_LOCAL
+    plan_id: JPRS-R5-jobs
+    run_ids: ["R5-20261213-d0s1_640", "R5-20261213-d0s1_800", "R5-20261213-d0s1_1280", "R5-20261213-d0s2_640", "R5-20261213-d0s2_800", "R5-20261213-d0s2_1280", "R5-20261213-d1s1_640", "R5-20261213-d1s1_800", "R5-20261213-d1s1_1280", "R5-20261213-d1s2_640", "R5-20261213-d1s2_800", "R5-20261213-d1s2_1280"]
+    source_locators: [evidence/r5_registry.csv, evidence/stats, evidence/prediction_registry.csv]
+    output_locators: [tables/dota_paired.csv]
+    metric_or_measurement_definition: REPORT_R5.md
+    value_locator: tables/dota_paired.csv
+    uncertainty_or_variability: REPORT_R5.md
+    verification_status: PENDING
+    publication_claim_allowed: false
+    restriction_reason: internal audit; sources and release review pending
+  - result_id: dota_strata
+    claim_scope: "not an independent split"
+    result_type: DIAGNOSTIC
+    source_type: OBSERVED_RUN
+    evidence_label: EXECUTED_LOCAL
+    plan_id: JPRS-R5-jobs
+    run_ids: ["R5-20261213-d0s1_640", "R5-20261213-d0s1_800", "R5-20261213-d0s1_1280", "R5-20261213-d0s2_640", "R5-20261213-d0s2_800", "R5-20261213-d0s2_1280", "R5-20261213-d1s1_640", "R5-20261213-d1s1_800", "R5-20261213-d1s1_1280", "R5-20261213-d1s2_640", "R5-20261213-d1s2_800", "R5-20261213-d1s2_1280"]
+    source_locators: [evidence/r5_registry.csv, evidence/stats, evidence/prediction_registry.csv]
+    output_locators: [tables/dota_strata.csv]
+    metric_or_measurement_definition: REPORT_R5.md
+    value_locator: tables/dota_strata.csv
+    uncertainty_or_variability: REPORT_R5.md
+    verification_status: PENDING
+    publication_claim_allowed: false
+    restriction_reason: internal audit; sources and release review pending
+  - result_id: partition
+    claim_scope: "fixed DIOR predictions"
+    result_type: SECONDARY
+    source_type: OBSERVED_RUN
+    evidence_label: EXECUTED_LOCAL
+    plan_id: JPRS-R5-jobs
+    run_ids: ["R5-20261213-vocfull_1280", "R5-20261213-vocfull_800"]
+    source_locators: [evidence/r5_registry.csv, evidence/stats, evidence/prediction_registry.csv]
+    output_locators: [tables/partition.csv]
+    metric_or_measurement_definition: REPORT_R5.md
+    value_locator: tables/partition.csv
+    uncertainty_or_variability: REPORT_R5.md
+    verification_status: PENDING
+    publication_claim_allowed: false
+    restriction_reason: internal audit; sources and release review pending
+  - result_id: vocabulary
+    claim_scope: "target-class scoring only"
+    result_type: SECONDARY
+    source_type: OBSERVED_RUN
+    evidence_label: EXECUTED_LOCAL
+    plan_id: JPRS-R5-jobs
+    run_ids: ["R5-20261213-vocfull_1280", "R5-20261213-vocfull_800", "R5-20261213-voch_1280", "R5-20261213-voch_800", "R5-20261213-vocu_1280", "R5-20261213-vocu_800", "R5-20261213-vochd_1280", "R5-20261213-vochd_800", "R5-20261213-vocud_1280", "R5-20261213-vocud_800"]
+    source_locators: [evidence/r5_registry.csv, evidence/stats, evidence/prediction_registry.csv]
+    output_locators: [tables/vocabulary.csv]
+    metric_or_measurement_definition: REPORT_R5.md
+    value_locator: tables/vocabulary.csv
+    uncertainty_or_variability: REPORT_R5.md
+    verification_status: PENDING
+    publication_claim_allowed: false
+    restriction_reason: internal audit; sources and release review pending
+  - result_id: canvas
+    claim_scope: "combined canvas and padding differences"
+    result_type: SECONDARY
+    source_type: OBSERVED_RUN
+    evidence_label: EXECUTED_LOCAL
+    plan_id: JPRS-R5-jobs
+    run_ids: ["R5-20261213-zs400_1024", "R5-20261213-lft400_1024", "R5-20261213-zs400_800", "R5-20261213-lft400_800", "R5-20261213-zs800_1024", "R5-20261213-lft800_1024", "R5-20261213-zs800_800", "R5-20261213-lft800_800", "R5-20261213-zs560_1024", "R5-20261213-lft560_1024", "R5-20261213-zs560_800", "R5-20261213-lft560_800"]
+    source_locators: [evidence/r5_registry.csv, evidence/stats, evidence/prediction_registry.csv]
+    output_locators: [tables/canvas.csv]
+    metric_or_measurement_definition: REPORT_R5.md
+    value_locator: tables/canvas.csv
+    uncertainty_or_variability: REPORT_R5.md
+    verification_status: PENDING
+    publication_claim_allowed: false
+    restriction_reason: internal audit; sources and release review pending
+  - result_id: vis
+    claim_scope: "local val conversion only"
+    result_type: DIAGNOSTIC
+    source_type: OBSERVED_RUN
+    evidence_label: EXECUTED_LOCAL
+    plan_id: JPRS-R5-jobs
+    run_ids: ["R5-20261213-vis1600_1024", "R5-20261213-vis1000000_1024", "R5-20261213-vis1000000_800", "R5-20261213-visalt_1024"]
+    source_locators: [evidence/r5_registry.csv, evidence/stats, evidence/prediction_registry.csv]
+    output_locators: [tables/vis.csv]
+    metric_or_measurement_definition: REPORT_R5.md
+    value_locator: tables/vis.csv
+    uncertainty_or_variability: REPORT_R5.md
+    verification_status: PENDING
+    publication_claim_allowed: false
+    restriction_reason: internal audit; sources and release review pending
+  - result_id: cap
+    claim_scope: "same export; YOLO and 1152 are archived predictions"
+    result_type: SECONDARY
+    source_type: OBSERVED_RUN
+    evidence_label: EXECUTED_LOCAL
+    plan_id: JPRS-R5-jobs
+    run_ids: ["R5-20261213-d0s1_640", "R5-20261213-d0s1_800", "R5-20261213-d0s1_1280", "R5-20261213-d0s2_640", "R5-20261213-d0s2_800", "R5-20261213-d0s2_1280", "R5-20261213-d1s1_640", "R5-20261213-d1s1_800", "R5-20261213-d1s1_1280", "R5-20261213-d1s2_640", "R5-20261213-d1s2_800", "R5-20261213-d1s2_1280", "cpu-cap"]
+    source_locators: [evidence/r5_registry.csv, evidence/stats, evidence/prediction_registry.csv]
+    output_locators: [tables/cap.csv]
+    metric_or_measurement_definition: REPORT_R5.md
+    value_locator: tables/cap.csv
+    uncertainty_or_variability: REPORT_R5.md
+    verification_status: PENDING
+    publication_claim_allowed: false
+    restriction_reason: internal audit; sources and release review pending
+  - result_id: oracle
+    claim_scope: "archived 1024 and 1152; not deployable"
+    result_type: DIAGNOSTIC
+    source_type: OBSERVED_RUN
+    evidence_label: EXECUTED_LOCAL
+    plan_id: JPRS-R5-jobs
+    run_ids: ["cpu-oracle"]
+    source_locators: [evidence/r5_registry.csv, evidence/stats, evidence/prediction_registry.csv]
+    output_locators: [tables/oracle.csv]
+    metric_or_measurement_definition: REPORT_R5.md
+    value_locator: tables/oracle.csv
+    uncertainty_or_variability: REPORT_R5.md
+    verification_status: PENDING
+    publication_claim_allowed: false
+    restriction_reason: internal audit; sources and release review pending
+  - result_id: r4_replay
+    claim_scope: "not third-party reproduction"
+    result_type: DIAGNOSTIC
+    source_type: OBSERVED_RUN
+    evidence_label: EXECUTED_LOCAL
+    plan_id: JPRS-R5-jobs
+    run_ids: ["cpu-r4_replay"]
+    source_locators: [evidence/r5_registry.csv, evidence/stats, evidence/prediction_registry.csv]
+    output_locators: [tables/r4_replay.csv]
+    metric_or_measurement_definition: REPORT_R5.md
+    value_locator: tables/r4_replay.csv
+    uncertainty_or_variability: REPORT_R5.md
+    verification_status: PENDING
+    publication_claim_allowed: false
+    restriction_reason: internal audit; sources and release review pending
+missing_evidence: [independent scenes, original sampling distances, third-party reproduction]
+verified_by_orchestrator: false

@@ -1,0 +1,72 @@
+{
+  "support": {
+    "train": {
+      "parents": 1829,
+      "files": 13447,
+      "rows": 14222,
+      "gt": 473548,
+      "classes": {
+        "11": 287508,
+        "3": 12524,
+        "1": 14816,
+        "4": 1124,
+        "2": 79979,
+        "9": 3991,
+        "7": 723,
+        "6": 976,
+        "5": 5022,
+        "10": 47176,
+        "15": 4136,
+        "13": 1068,
+        "8": 11829,
+        "14": 675,
+        "16": 422,
+        "12": 1114,
+        "17": 302,
+        "18": 163
+      },
+      "origin": {
+        "train": 12757,
+        "val": 690
+      }
+    },
+    "val": {
+      "parents": 593,
+      "files": 4033,
+      "rows": 4033,
+      "gt": 139607,
+      "classes": {
+        "2": 26252,
+        "8": 4635,
+        "13": 338,
+        "11": 82629,
+        "5": 1532,
+        "4": 426,
+        "10": 10579,
+        "9": 888,
+        "1": 4801,
+        "3": 5117,
+        "17": 102,
+        "15": 1365,
+        "6": 286,
+        "14": 238,
+        "7": 261,
+        "12": 126,
+        "16": 28,
+        "18": 4
+      },
+      "origin": {
+        "train": 3849,
+        "val": 184
+      }
+    }
+  },
+  "hashes": {
+    "/opt/aerial-audit/LAE-DINO-clean/_r6_20261213/meta/dotav2.0_annotations_train.tar.gz": "f142824f6eafef3b1922f7ff1583375e4d59d2a841d4670c312be854652631a6",
+    "/opt/aerial-audit/LAE-DINO-clean/_r6_20261213/meta/dotav2.0_annotations_val.tar.gz": "66cde2e76f131a55243904884b68ef450a73b1404668001df92bc94dde4a2e25",
+    "/opt/aerial-audit/LAE-DINO/data/LAE-FOD/DOTAv2/DOTAv2_train.json": "0f7051b00e904813c09521db6628ef1e16035d32e519a3998b9bb52341d51a3f",
+    "/opt/aerial-audit/LAE-DINO/data/LAE-FOD/DOTAv2/DOTAv2_val.json": "284598d7db27e34341bf9ca5969035849854065f885d5841cd4107387b551330",
+    "/opt/aerial-audit/LAE-DINO-clean/_r6_20261213/train.json": "9a872b7cb9fb474a1fc41acb3a0c669a511612c4aa4d47c120e165681dec85aa",
+    "/opt/aerial-audit/LAE-DINO-clean/_r6_20261213/val.json": "09ae5035b418d00e698904a8eadd99ee590aebc70ed624183275a3b10b71fa25"
+  }
+}

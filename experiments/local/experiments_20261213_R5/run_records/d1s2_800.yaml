@@ -1,0 +1,40 @@
+schema_version: "1.0"
+contract_version: "2.0"
+run_id: R5-20261213-d1s2_800
+experiment_plan_id: JPRS-R5-jobs
+plan_version: R4-supplementary-checklist
+experiment_mode: COMPUTATIONAL_AI
+run_status: SUCCEEDED
+execution_claim: true
+started_at: "2026-12-13T13:52:07+08:00"
+ended_at: "2026-12-13T13:56:52.421367+08:00"
+responsible_role: authorized SSH execution on project host
+inputs:
+  input_locators: [../evidence/r5_registry.csv, ../evidence/inputs.sha]
+  source_or_protocol_locators: [../REPORT_R5.md, ../evidence/score.py]
+  configuration_locators: [../evidence/cfg/d1s2_800.py]
+execution:
+  actual_command_or_procedure_locator: ../evidence/logs/d1s2_800.log
+  environment_or_instrument_locator: ../evidence/logs/d1s2_800.log
+  software_or_instrument_versions: [torch-2.1.2+cu118, pycocotools-2.0.8]
+  seeds: [20261031]
+  nondeterminism_notes: [deterministic GPU kernels not assumed]
+hardware_evidence:
+  discovery_source: READ_ONLY_SCAN
+  evidence_locator: ../scan.txt
+  read_only_command: nvidia-smi --query-gpu=index,name,memory.used,memory.total,utilization.gpu --format=csv
+  command_output_locators: [../scan.txt]
+  confirmation_status: PENDING
+  confirmation_locator: null
+evidence:
+  log_locators: [../evidence/logs/d1s2_800.log, ../evidence/logs/g3, ../evidence/logs/watch]
+  output_locators: ["../evidence/stats/d1s2_800.json", "../evidence/bootstrap/d1s2_800.npz"]
+  checkpoint_locators: [/opt/aerial-audit/LAE-DINO-clean/work_dirs/dota_scale1024_32ep_gdino_s2_20261106/s0/epoch_32.pth]
+  checksums_or_stable_ids: [18cbe3f2d3241b7eb6dcba105ba15af33349357c8e25675b22361ff903e195a9, 284598d7db27e34341bf9ca5969035849854065f885d5841cd4107387b551330, 11ab4a27bbde0dbaa9f64c0e52ee0435c1d4e64cb3a88e689151fefac98404bb, 623197362810b48451497b71b36263087c20a5abd947df5648e4fe22f4b0d797]
+  warnings: [see original runtime log]
+  primary_observation_available: true
+simulation:
+  usage: NONE
+  result_claim_allowed: false
+termination_reason: exit zero and checked scoring
+integrity_ledger_entry_ids: ["dota_paired", "dota_strata", "cap"]

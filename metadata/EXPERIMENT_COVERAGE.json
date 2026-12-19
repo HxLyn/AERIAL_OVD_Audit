@@ -1,0 +1,329 @@
+{
+  "version": "2.0.0",
+  "experiments": [
+    {
+      "id": "original_dior",
+      "name": "Original development-frozen DIOR rule",
+      "status": "primary",
+      "source_directories": [
+        "experiments/reference_workspace/_p1_20261217",
+        "experiments/reference_workspace/_r5_20261213",
+        "experiments/reference_workspace/_r6_20261213"
+      ],
+      "evidence": [
+        "artifacts/current/paired_ap.npz",
+        "artifacts/current/test_scores.npz",
+        "artifacts/dior_table3",
+        "releases/selection_audit_R13_20261218"
+      ],
+      "entrypoints": [
+        "pipeline11.sh",
+        "match11.py",
+        "evaluate11.py",
+        "choose.py"
+      ],
+      "notes": "The _p1 directory also includes independent DIOR sensitivity. Primary arrays are replayed by scripts/reproduce_results.py.",
+      "available_entrypoints": [
+        "experiments/reference_workspace/_p1_20261217/pipeline11.sh",
+        "experiments/reference_workspace/_p1_20261217/match11.py",
+        "experiments/reference_workspace/_p1_20261217/evaluate11.py",
+        "experiments/reference_workspace/_p1_20261217/choose.py"
+      ]
+    },
+    {
+      "id": "dior_expansion",
+      "name": "ITC and OTA candidate pools",
+      "status": "exploratory",
+      "source_directories": [
+        "experiments/reference_workspace/_p1b_20261217",
+        "experiments/reference_workspace/_r13_ota_20261218_v1"
+      ],
+      "evidence": [
+        "artifacts/current/candidate_results.json",
+        "artifacts/current/paired_ap.npz"
+      ],
+      "entrypoints": [
+        "itc.py",
+        "analyzeB.py",
+        "candidate.py",
+        "freeze.py",
+        "controller.py"
+      ],
+      "notes": "Retain source-exposure limitations and both default-model rules.",
+      "available_entrypoints": [
+        "experiments/reference_workspace/_p1b_20261217/itc.py",
+        "experiments/reference_workspace/_p1b_20261217/analyzeB.py",
+        "experiments/reference_workspace/_r13_ota_20261218_v1/candidate.py",
+        "experiments/reference_workspace/_r13_ota_20261218_v1/freeze.py",
+        "experiments/reference_workspace/_r13_ota_20261218_v1/controller.py"
+      ]
+    },
+    {
+      "id": "dior_diagnostics",
+      "name": "YOLO candidate implementation diagnostics",
+      "status": "diagnostic",
+      "source_directories": [
+        "experiments/reference_workspace/_r13_yw21l_20261218_v2",
+        "experiments/reference_workspace/_r13_yoloe_eval_20261218_v1",
+        "experiments/reference_workspace/_r13_yoloe_20261218"
+      ],
+      "evidence": [
+        "artifacts/current/candidate_results.json",
+        "artifacts/current/without_yolo.json"
+      ],
+      "entrypoints": [
+        "candidate.py",
+        "adapter.py",
+        "server_recheck.py"
+      ],
+      "notes": "World-L v2 is corrected. Earlier v1 remains historical. Low scores do not support a model-family generalization.",
+      "available_entrypoints": [
+        "experiments/reference_workspace/_r13_yw21l_20261218_v2/candidate.py",
+        "experiments/reference_workspace/_r13_yw21l_20261218_v2/adapter.py",
+        "experiments/reference_workspace/_r13_yw21l_20261218_v2/server_recheck.py",
+        "experiments/reference_workspace/_r13_yoloe_eval_20261218_v1/candidate.py"
+      ]
+    },
+    {
+      "id": "dior_dev",
+      "name": "Development sensitivity and conservative rules",
+      "status": "sensitivity",
+      "source_directories": [
+        "experiments/reference_workspace/_p5_20261217"
+      ],
+      "evidence": [
+        "artifacts/dior_stability",
+        "artifacts/dior_inventory",
+        "artifacts/current/without_yolo.json"
+      ],
+      "entrypoints": [
+        "study.py",
+        "gate2.py",
+        "check_gate.py"
+      ],
+      "notes": "Includes development resampling, margins and conservative gates. Local P6P7 adds inventory/decomposition work.",
+      "available_entrypoints": [
+        "experiments/reference_workspace/_p5_20261217/study.py",
+        "experiments/reference_workspace/_p5_20261217/gate2.py",
+        "experiments/reference_workspace/_p5_20261217/check_gate.py"
+      ]
+    },
+    {
+      "id": "dior_overlap",
+      "name": "Image exposure, duplicates and annotation checks",
+      "status": "audit",
+      "source_directories": [
+        "experiments/reference_workspace/_r6_20261213",
+        "experiments/reference_workspace/_p1_20261217",
+        "experiments/reference_workspace/_p1b_20261217"
+      ],
+      "evidence": [
+        "artifacts/dior_primary",
+        "artifacts/current/sensitivity"
+      ],
+      "entrypoints": [
+        "get_dior.py",
+        "audit.py",
+        "source_check.py",
+        "open_overlap.py"
+      ],
+      "notes": "Pixel checks establish only the tested overlaps. Unknown upstream membership remains unknown.",
+      "available_entrypoints": [
+        "experiments/reference_workspace/_r6_20261213/get_dior.py",
+        "experiments/reference_workspace/_p1_20261217/audit.py",
+        "experiments/reference_workspace/_p1b_20261217/source_check.py",
+        "experiments/reference_workspace/_p1b_20261217/open_overlap.py"
+      ]
+    },
+    {
+      "id": "dota_grounding",
+      "name": "DOTAv2 parent-separated Grounding DINO recipes",
+      "status": "recipe_comparison",
+      "source_directories": [
+        "experiments/reference_workspace/_r6_20261213"
+      ],
+      "evidence": [
+        "artifacts/dota_seed1",
+        "artifacts/dota_two_seeds"
+      ],
+      "entrypoints": [
+        "split.py",
+        "configs.py",
+        "queue.sh",
+        "eval.sh",
+        "score.py"
+      ],
+      "notes": "Use retrained parent-separated D0/D1 results. Training scale, cropping and compute change jointly.",
+      "available_entrypoints": [
+        "experiments/reference_workspace/_r6_20261213/split.py",
+        "experiments/reference_workspace/_r6_20261213/configs.py",
+        "experiments/reference_workspace/_r6_20261213/queue.sh",
+        "experiments/reference_workspace/_r6_20261213/eval.sh",
+        "experiments/reference_workspace/_r6_20261213/score.py"
+      ]
+    },
+    {
+      "id": "dota_yolo",
+      "name": "DOTAv2 Y640/Y960 two-seed recipes",
+      "status": "recipe_comparison",
+      "source_directories": [
+        "experiments/reference_workspace/_p2a_20261217",
+        "experiments/reference_workspace/_p2b_20261217"
+      ],
+      "evidence": [
+        "artifacts/dota_two_seeds"
+      ],
+      "entrypoints": [
+        "setup3.py",
+        "train2.py",
+        "export.py",
+        "evaluate3.py",
+        "pipeline3.sh"
+      ],
+      "notes": "The two directories use different training seeds. Inputs, parameters and logs are retained.",
+      "available_entrypoints": [
+        "experiments/reference_workspace/_p2a_20261217/setup3.py",
+        "experiments/reference_workspace/_p2a_20261217/train2.py",
+        "experiments/reference_workspace/_p2a_20261217/export.py",
+        "experiments/reference_workspace/_p2a_20261217/evaluate3.py",
+        "experiments/reference_workspace/_p2a_20261217/pipeline3.sh",
+        "experiments/reference_workspace/_p2b_20261217/setup3.py",
+        "experiments/reference_workspace/_p2b_20261217/train2.py",
+        "experiments/reference_workspace/_p2b_20261217/export.py",
+        "experiments/reference_workspace/_p2b_20261217/evaluate3.py",
+        "experiments/reference_workspace/_p2b_20261217/pipeline3.sh"
+      ]
+    },
+    {
+      "id": "dota_scoring",
+      "name": "Scoring limits, object area, density and GSD",
+      "status": "sensitivity",
+      "source_directories": [
+        "experiments/reference_workspace/_p34_20261217"
+      ],
+      "evidence": [
+        "artifacts/dota_gsd_density",
+        "artifacts/dota_seed1",
+        "artifacts/dota_two_seeds"
+      ],
+      "entrypoints": [
+        "rematch.py",
+        "bootstrap.py",
+        "integrity.py"
+      ],
+      "notes": "Same-prediction rescoring differs from rerunning inference. GSD/area proxies do not establish geographic independence.",
+      "available_entrypoints": [
+        "experiments/reference_workspace/_p34_20261217/rematch.py",
+        "experiments/reference_workspace/_p34_20261217/bootstrap.py",
+        "experiments/reference_workspace/_p34_20261217/integrity.py"
+      ]
+    },
+    {
+      "id": "visdrone",
+      "name": "VisDrone transfer and ignore-region checks",
+      "status": "transfer",
+      "source_directories": [
+        "experiments/reference_workspace/_p8_20261217"
+      ],
+      "evidence": [
+        "artifacts/visdrone"
+      ],
+      "entrypoints": [
+        "infer.py",
+        "score.py",
+        "replay.py",
+        "base.py"
+      ],
+      "notes": "Low absolute AP and small switching margins limit interpretation.",
+      "available_entrypoints": [
+        "experiments/reference_workspace/_p8_20261217/infer.py",
+        "experiments/reference_workspace/_p8_20261217/score.py",
+        "experiments/reference_workspace/_p8_20261217/replay.py",
+        "experiments/reference_workspace/_p8_20261217/base.py"
+      ]
+    },
+    {
+      "id": "geometry",
+      "name": "Presentation geometry controls",
+      "status": "exploratory",
+      "source_directories": [
+        "experiments/reference_workspace/_r13_20261218_v3"
+      ],
+      "evidence": [
+        "artifacts/current/geometry_results.json"
+      ],
+      "entrypoints": [
+        "geometry.py",
+        "r13geometrymeta.py",
+        "controller.py"
+      ],
+      "notes": "v3 is final. v1/v2 document preceding corrections.",
+      "available_entrypoints": [
+        "experiments/reference_workspace/_r13_20261218_v3/geometry.py",
+        "experiments/reference_workspace/_r13_20261218_v3/r13geometrymeta.py",
+        "experiments/reference_workspace/_r13_20261218_v3/controller.py"
+      ]
+    },
+    {
+      "id": "short_query",
+      "name": "Restricted-query inference controls",
+      "status": "exploratory",
+      "source_directories": [
+        "experiments/reference_workspace/_r13_short_20261218_v3"
+      ],
+      "evidence": [
+        "artifacts/current/short_query_results.json"
+      ],
+      "entrypoints": [
+        "prompt.py",
+        "controller.py"
+      ],
+      "notes": "v3 is final. Scoring a subset of a full query differs from rerunning with five names.",
+      "available_entrypoints": [
+        "experiments/reference_workspace/_r13_short_20261218_v3/prompt.py",
+        "experiments/reference_workspace/_r13_short_20261218_v3/controller.py"
+      ]
+    },
+    {
+      "id": "crossed",
+      "name": "Unified candidate/query/geometry comparison",
+      "status": "exploratory",
+      "source_directories": [
+        "experiments/reference_workspace/_r14_cross_20261218_v1"
+      ],
+      "evidence": [
+        "artifacts/current/cross"
+      ],
+      "entrypoints": [
+        "design.py",
+        "worker.py",
+        "analysis.py",
+        "controller.py",
+        "PLAN.json",
+        "EXECUTION.json"
+      ],
+      "notes": "The folder retains its v1 name. Its final PLAN and EXECUTION describe corrected v2 matched development inputs. Earlier unmatched-reference outputs are diagnostic.",
+      "available_entrypoints": [
+        "experiments/reference_workspace/_r14_cross_20261218_v1/design.py",
+        "experiments/reference_workspace/_r14_cross_20261218_v1/worker.py",
+        "experiments/reference_workspace/_r14_cross_20261218_v1/analysis.py",
+        "experiments/reference_workspace/_r14_cross_20261218_v1/controller.py",
+        "experiments/reference_workspace/_r14_cross_20261218_v1/PLAN.json",
+        "experiments/reference_workspace/_r14_cross_20261218_v1/EXECUTION.json"
+      ]
+    },
+    {
+      "id": "manuscript",
+      "name": "Figure/table generation and consistency checks",
+      "status": "presentation",
+      "source_directories": [],
+      "evidence": [
+        "artifacts/current"
+      ],
+      "entrypoints": [],
+      "notes": "See experiments/manuscript and experiments/local/experiments_20261218_R14.",
+      "available_entrypoints": []
+    }
+  ],
+  "split_manifests": "splits/"
+}

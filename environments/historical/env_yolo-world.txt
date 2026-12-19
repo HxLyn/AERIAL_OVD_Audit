@@ -1,0 +1,6 @@
+/opt/conda/envs/yolo-world/bin/python
+torch 2.0.0+cu118
+ultralytics No package metadata was found for ultralytics
+numpy 2.2.6
+pycocotools 2.0.11
+mmengine 0.10.6
