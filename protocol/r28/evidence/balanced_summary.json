@@ -1,0 +1,36 @@
+{
+  "analysis": "exploratory balanced task construction",
+  "seed": 20261220,
+  "draws": 100000,
+  "numpy_version": "2.5.4",
+  "image_sampling": false,
+  "new_inference": false,
+  "selected_original12": 51.98154153323646,
+  "selected_census": 52.64156312131424,
+  "selected_recombined_mean": 52.640688697522265,
+  "original_percentile": 8.161999999999999,
+  "references": {
+    "ota": {
+      "fixed_ap": 52.11289328998596,
+      "original12_gain": -0.1313517567495026,
+      "census_gain": 0.5286698313282798,
+      "recombined_mean_gain": 0.5277954075363027,
+      "negative_fraction": 0.13304,
+      "central95_task_design_range": [
+        -0.404465109827691,
+        1.447724485569057
+      ]
+    },
+    "lft": {
+      "fixed_ap": 51.59532161578265,
+      "original12_gain": 0.3862199174538077,
+      "census_gain": 1.0462415055315901,
+      "recombined_mean_gain": 1.045367081739613,
+      "negative_fraction": 0.01408,
+      "central95_task_design_range": [
+        0.11310656437561929,
+        1.9652961597723673
+      ]
+    }
+  }
+}

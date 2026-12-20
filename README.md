@@ -1,8 +1,12 @@
 # AERIAL_OVD_Audit
 
-Code and numerical evidence for **Inventory-Based Selection of Open-Vocabulary Aerial Detectors**
+Code and numerical evidence for **A Protocol for Evaluating Inventory-Based Selection of Open-Vocabulary Aerial Detectors**
 
 The study asks whether choosing an aerial detector for a short category inventory on development images improves accuracy on held-out images. It examines input size, scoring limits, category composition, candidate pools, query length and image presentation.
+
+## R28 protocol update
+
+Version 2.1.0 adds [R28 protocol evidence and CPU checks](protocol/r28/README.md). The existing v2.0.0 artifacts and validation describe the earlier release. The R28 addition contains arithmetic and task-recombination replay, not a complete image-level AP rerun.
 
 ## Quick start
 

@@ -1,0 +1,93 @@
+{
+  "revision": "R28",
+  "files": [
+    {
+      "path": "evidence/balanced_input.json",
+      "source_sha256": "61f6bc64bd089337d2dc7586fe0831b8dee120a56590ccd20e510507e13d8062",
+      "public_sha256": "3483d8d6f8e4c61dd59c2fe00dc561f296e0a4861fa568e6fa29a7dd6b8592cc",
+      "changes": []
+    },
+    {
+      "path": "evidence/balanced_summary.json",
+      "source_sha256": "f4c1bb33073364d045e368c8328b09fa1caf9684c9ca8264edfae228f6e2a879",
+      "public_sha256": "6e60c731b91ee971ac38cc241df94a8412389622cc0baba1c550bc5aa60726f6",
+      "changes": []
+    },
+    {
+      "path": "evidence/matched_RESULTS.json",
+      "source_sha256": "acf74259478b27fd659733c43be658dcedec62477d62c2c49d5c450742f911af",
+      "public_sha256": "acf74259478b27fd659733c43be658dcedec62477d62c2c49d5c450742f911af",
+      "changes": []
+    },
+    {
+      "path": "evidence/dior_repeats.csv",
+      "source_sha256": "37330b79f1f69084d676ace94a4ac51c05a825f9f9f8467ce3ecf811eb2e6497",
+      "public_sha256": "601f1efe57978cbaad514e9bc412b7f7b17b276fa02412d79e29e1a94790b2fd",
+      "changes": []
+    },
+    {
+      "path": "evidence/dota_repeats.csv",
+      "source_sha256": "9810c4362b039ff7190a390d3b668f2e75fcf1f0174fa7653134b0e417386889",
+      "public_sha256": "caa529cd0eefea542e0bd7ebe3d322ce6a242dc15c06e33a2852a4bb8a97d381",
+      "changes": []
+    },
+    {
+      "path": "evidence/holdout_means.csv",
+      "source_sha256": "e024ea8c4cf113c274eb7a195fee017cc75e9676679492e6227d482983c341ee",
+      "public_sha256": "3cbfb12349dbb21ca34d05aa85a88abdf10a3f0c1acf162bf1c4d0da00746de6",
+      "changes": []
+    },
+    {
+      "path": "tools/balanced_tasks.py",
+      "source_sha256": "f9097e0e8edf7d4e0658f695ea3e74f66cf57b3cdca386d8bab1cd73950410f9",
+      "public_sha256": "c9266e7b2f65aaabba4d1f1fbd09b77bf5271e82f3c4bf6b31eb76f4b106992a",
+      "changes": []
+    },
+    {
+      "path": "tools/verify_assignment.py",
+      "source_sha256": "bb244755baed59ff8fb21df4e675e6e47dddcb978f34830e1d24cd3135de5f15",
+      "public_sha256": "bb244755baed59ff8fb21df4e675e6e47dddcb978f34830e1d24cd3135de5f15",
+      "changes": []
+    },
+    {
+      "path": "tools/verify_holdout.py",
+      "source_sha256": "2d0c8a323a240481219e7fda41cb543b9ecafdf55425e3d4603d75e60ba6723a",
+      "public_sha256": "dae4551bea5711e0217279657391a69549ab52f588c70a66f9a83c8aec9f99d0",
+      "changes": [
+        "Compare recomputed values with archived holdout_means.csv, replacing a dependency on private manuscript TeX. Write replay output to qa/."
+      ]
+    },
+    {
+      "path": "evidence/dota_configs/d0s1_800.py",
+      "source_sha256": "eb605262c51361017b8910e94605bb89bbe6511eae48d270ce7ac4cab1e8af5f",
+      "public_sha256": "2dfe97568f74aa0e1bdcdea59525a9c73ae362494bd0193938bc7400891f6f47",
+      "changes": [
+        "Replaced 15 absolute checkout prefixes and 1 checkpoint prefixes with documented placeholders"
+      ]
+    },
+    {
+      "path": "evidence/dota_configs/d0s2_800.py",
+      "source_sha256": "33995e983599b04c0bca91f402f3524337b0074c77fd74e56b155bc484d8e337",
+      "public_sha256": "eb58b1f1e8d9ebff0a406a53ebc8d27d5edd216f0797fa9081d14b6c29d0dedf",
+      "changes": [
+        "Replaced 15 absolute checkout prefixes and 1 checkpoint prefixes with documented placeholders"
+      ]
+    },
+    {
+      "path": "evidence/dota_configs/d1s1_800.py",
+      "source_sha256": "adf7f69546c38d8f6fa0a06e0e84f8c578072192382894a93f79ed8fba9d59a5",
+      "public_sha256": "f6c650cc8d21221643e47ea2c27e8188b7193d484653d41fe6b4d94438e8b9e2",
+      "changes": [
+        "Replaced 15 absolute checkout prefixes and 1 checkpoint prefixes with documented placeholders"
+      ]
+    },
+    {
+      "path": "evidence/dota_configs/d1s2_800.py",
+      "source_sha256": "623197362810b48451497b71b36263087c20a5abd947df5648e4fe22f4b0d797",
+      "public_sha256": "b194431068ccf2d91de7533de5c51e76ce935b33d49fead8640b090140ae9f29",
+      "changes": [
+        "Replaced 15 absolute checkout prefixes and 1 checkpoint prefixes with documented placeholders"
+      ]
+    }
+  ]
+}

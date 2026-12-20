@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "version": "2.1.0",
+  "scope": "CPU replay of retained numerical evidence",
+  "environment": {
+    "python": "3.14.7",
+    "numpy": "2.5.4",
+    "pytest": "9.1.1"
+  },
+  "tests_passed": 11,
+  "legacy_replay": "PASS",
+  "balanced_task_replay": "PASS within 1e-9",
+  "privacy_scan_new_files": "PASS",
+  "new_inference": false,
+  "new_training": false,
+  "limitations": [
+    "No independent regeneration of all image-level AP or bootstrap intervals",
+    "Public metadata/ inventories and validation retain their historical v2.0.0 scope"
+  ]
+}

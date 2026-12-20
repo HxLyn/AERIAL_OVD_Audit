@@ -1,0 +1,19 @@
+{
+  "evidence/balanced_input.json": "3483d8d6f8e4c61dd59c2fe00dc561f296e0a4861fa568e6fa29a7dd6b8592cc",
+  "evidence/dior_repeats.csv": "601f1efe57978cbaad514e9bc412b7f7b17b276fa02412d79e29e1a94790b2fd",
+  "evidence/dota_configs/d0s1_800.py": "2dfe97568f74aa0e1bdcdea59525a9c73ae362494bd0193938bc7400891f6f47",
+  "evidence/dota_configs/d0s2_800.py": "eb58b1f1e8d9ebff0a406a53ebc8d27d5edd216f0797fa9081d14b6c29d0dedf",
+  "evidence/dota_configs/d1s1_800.py": "f6c650cc8d21221643e47ea2c27e8188b7193d484653d41fe6b4d94438e8b9e2",
+  "evidence/dota_configs/d1s2_800.py": "b194431068ccf2d91de7533de5c51e76ce935b33d49fead8640b090140ae9f29",
+  "evidence/dota_repeats.csv": "caa529cd0eefea542e0bd7ebe3d322ce6a242dc15c06e33a2852a4bb8a97d381",
+  "evidence/holdout_means.csv": "3cbfb12349dbb21ca34d05aa85a88abdf10a3f0c1acf162bf1c4d0da00746de6",
+  "evidence/matched_RESULTS.json": "acf74259478b27fd659733c43be658dcedec62477d62c2c49d5c450742f911af",
+  "provenance.json": "7896508e4dac7d1cdfb02ad9504db98585e83902dfce93e129cd246e98715593",
+  "README.md": "7d8418e0e9bda15ea86739371976beb395e853a788d8bb314b48c1c3e533dde6",
+  "tools/balanced_tasks.py": "c9266e7b2f65aaabba4d1f1fbd09b77bf5271e82f3c4bf6b31eb76f4b106992a",
+  "tools/verify_assignment.py": "bb244755baed59ff8fb21df4e675e6e47dddcb978f34830e1d24cd3135de5f15",
+  "tools/verify_checksums.py": "2648e6bcca96fcd5ba75356b16fab844eecbfb851cd6c8d45abccbe1ee511307",
+  "tools/verify_holdout.py": "dae4551bea5711e0217279657391a69549ab52f588c70a66f9a83c8aec9f99d0",
+  "tools/verify_matched.py": "648b78c818084dbad60815095c4ae17ea9f1556e92ac1e37fdc7a6b4af1859ec",
+  "validation.json": "cbe7723264a426b5a72653f07fa95afceca86d3c55ae36f35cb77116100a7fb6"
+}

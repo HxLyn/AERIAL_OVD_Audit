@@ -9,3 +9,5 @@
 - The dump registry and earlier metadata describe the legacy toolkit.
 
 Historical plans refer to original bytes. Redaction/path normalization changes public text and its hash. Newly generated integrity records describe released bytes. File inventory and checksum manifests omit themselves where needed to avoid circular definitions.
+
+The inventory and validation records in this directory describe v2.0.0. Version 2.1.0 adds protocol/r28 with its own provenance, checksums and validation.
